@@ -49,6 +49,7 @@ The zero-dependency cores live under [`packages/`](packages). They extract the g
 - Python [`packages/python`](packages/python) — PyPI `block-puzzle-torture` (import `block_puzzle_torture`)
 - Rust [`packages/rust`](packages/rust) — crates.io `block-puzzle-torture` (Rust crate `block_puzzle_torture`)
 - Chrome extension [`packages/chrome-extension`](packages/chrome-extension) — Manifest V3 unpacked load, English only
+- Xiaohongshu MiniTool [`packages/xhs-minitool`](packages/xhs-minitool) — Simplified Chinese (`zh-CN`) only, 方块拼图折磨
 
 ```bash
 npm install block-puzzle-torture
@@ -72,6 +73,16 @@ See [`packages/ts/README.md`](packages/ts/README.md), [`packages/python/README.m
 ## Chrome extension
 
 Load [`packages/chrome-extension`](packages/chrome-extension) unpacked in `chrome://extensions` (Developer mode). The toolbar icon opens the game in a full tab. See [`packages/chrome-extension/README.md`](packages/chrome-extension/README.md) to package a Chrome Web Store `.zip`.
+
+## Xiaohongshu MiniTool
+
+[`packages/xhs-minitool`](packages/xhs-minitool) is a Simplified Chinese-only package of the game for 小红书小工具. From the repository root:
+
+```bash
+node tools/build-xhs-minitool.cjs --zip
+```
+
+Upload `packages/xhs-minitool/dist/block-puzzle-torture-xhs.zip` at [https://creator.xiaohongshu.com/new/red-app](https://creator.xiaohongshu.com/new/red-app). No extra permissions are required. See [`packages/xhs-minitool/README.md`](packages/xhs-minitool/README.md).
 
 ## Credits
 

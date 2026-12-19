@@ -1,0 +1,12 @@
+{
+  "name": "block-puzzle-torture-xhs-minitool",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Chinese-only Xiaohongshu MiniTool package for Block Puzzle Torture (方块拼图折磨).",
+  "homepage": "https://www.blockpuzzletorture.store/",
+  "scripts": {
+    "sync": "node ../../tools/build-xhs-minitool.cjs",
+    "zip": "node ../../tools/build-xhs-minitool.cjs --zip",
+    "check": "node ../../tools/build-xhs-minitool.cjs --check"
+  }
+}
