@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sherotree/block-puzzle-torture",
+  "title": "Block Puzzle Torture",
+  "description": "Generate, solve, hint, and cut Block Puzzle Torture levels over MCP stdio.",
+  "websiteUrl": "https://www.blockpuzzletorture.store/",
+  "repository": {
+    "url": "https://github.com/sherotree/block-puzzle",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "block-puzzle-torture-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

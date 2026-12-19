@@ -70,6 +70,20 @@ block-puzzle-torture = "0.1.0"
 
 See [`packages/ts/README.md`](packages/ts/README.md), [`packages/python/README.md`](packages/python/README.md), and [`packages/rust/README.md`](packages/rust/README.md) for the APIs.
 
+## MCP Server
+
+Live Demo: https://www.blockpuzzletorture.store/
+
+[![Block Puzzle Torture](https://raw.githubusercontent.com/sherotree/block-puzzle/main/og.png)](https://www.blockpuzzletorture.store/)
+
+Stdio [MCP](https://modelcontextprotocol.io) server wrapping the TypeScript core. npm [`block-puzzle-torture-mcp`](https://www.npmjs.com/package/block-puzzle-torture-mcp); official registry name `io.github.sherotree/block-puzzle-torture`.
+
+```bash
+npx -y block-puzzle-torture-mcp
+```
+
+Tools: `generate_level`, `solve_puzzle`, `get_hint`, `cut_piece`, `bin_level_codec`, `inspect_level`. Source and client snippets: [`packages/mcp/README.md`](packages/mcp/README.md).
+
 ## Agent Skill
 
 [![skills.sh](https://skills.sh/b/sherotree/block-puzzle)](https://skills.sh/sherotree/block-puzzle)

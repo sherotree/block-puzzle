@@ -1,0 +1,55 @@
+{
+  "name": "block-puzzle-torture-mcp",
+  "version": "0.1.0",
+  "mcpName": "io.github.sherotree/block-puzzle-torture",
+  "description": "Stdio MCP server for Block Puzzle Torture: generate levels, exact-cover solve, hints, guillotine cuts, and bin-rescue codec.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://www.blockpuzzletorture.store/",
+  "bugs": {
+    "url": "https://github.com/sherotree/block-puzzle/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sherotree/block-puzzle.git",
+    "directory": "packages/mcp"
+  },
+  "author": "Sherotree",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "block-puzzle",
+    "polyomino",
+    "exact-cover",
+    "puzzle",
+    "solver",
+    "stdio"
+  ],
+  "bin": {
+    "block-puzzle-torture-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "block-puzzle-torture": "^0.1.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}
