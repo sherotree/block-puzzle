@@ -1,0 +1,82 @@
+// Level numbers and remaining cuts are inserted into complete messages.
+const GAME_TEXT = {
+  "game.title": "Block Puzzle Torture",
+  "settings.effects": "Visual style",
+  "settings.classic": "Classic",
+  "settings.current": "Current",
+  "level": "Level {level}",
+  "start": "Start",
+  "continueLevel": "Continue level {level}",
+  "pause": "Pause",
+  "resume": "Resume",
+  "restart": "Restart level",
+  "replay": "Replay a level",
+  "pianoCredit": "Piano samples: Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0)",
+  "restartPrompt": "Restart this level?",
+  "startOver": "Start over",
+  "levelClear": "Level cleared",
+  "nextLevel": "Next level",
+  "back": "Back",
+  "reload": "Reload screen",
+  "undo": "Undo last placement",
+  "sound": "Sound",
+  "mute": "Mute sound",
+  "unmute": "Unmute sound",
+  "arcade": "Hyeomgyu Arcade",
+  "hint": "Hint",
+  "cut": "Cut with scissors",
+  "cutsLeft": "{count} left",
+  "cutLabel": "Cut with scissors, {count} left",
+  "saveUnconfirmed": "Level {level} · Could not confirm the save on this device.",
+  "no3d": "This device cannot display the 3D scene.",
+  "hint.fillFirst": "Fill the board first. Leave no gaps.",
+  "hint.adjust": "Try moving it a little.",
+  "hint.dragToBin": "Drag the useless blocks into the bin.",
+  "hint.move": "Tap a cell to move the block, or tap outside the board to remove it.",
+  "hint.place": "Tap a cell to place the block.",
+  "hint.noFit": "It doesn't fit there.",
+  "hint.occupied": "Another block is in its old spot.",
+  "hint.undoMove": "Block returned to its previous cell.",
+  "hint.undoPlace": "Block moved off the board.",
+  "hint.alreadyCut": "A cut block cannot be cut again.",
+  "hint.chooseCut": "Choose a block to cut.",
+  "hint.cutAcross": "Draw a line all the way across the block.",
+  "hint.cutIntro": "Use the scissors to cut a block to fit.",
+  "hint.discard": "Throw the useless blocks in the bin.",
+  "hint.aim": "Draw a line where you want to cut. Cuts cannot be undone.",
+  "hint.guideCut": "Tap the scissors and cut along the dotted line.",
+  "hint.guidePlace": "Place the glowing block inside the dotted outline.",
+  "hint.guideRemove": "Move the glowing block off the board for now.",
+  "hint.fill": "Drag the blocks to fill the board. Leave no gaps.",
+  "hint.stuck": "The board cannot be filled. Tap Restart.",
+  "hint.unknown": "No hint found for this layout.",
+  "hint.noCuts": "No cuts left for this level.",
+  "bin.name": "Bin",
+  "binLevel": "Bin · Level {level}",
+  "rescue.title": "Fill the board without leaving gaps.",
+  "rescue.ask": "Fill the board with as many blocks as you can.",
+  "rescue.saved": "Blocks used",
+  "rescue.more": "Board full. You need {n} more block{s}.",
+  "rescue.fullStuck": "Board full. You need {n} more block{s}. Tap\u00a0Restart.",
+  "rescue.stuck": "You can’t reach the goal from here. Tap Restart.",
+  "rescue.samePiece": "Pieces of the same block count as one.",
+  "rescue.broken": "Nothing goes on a broken square.",
+  "bin.enter": "Into the bin",
+  "bin.up": "Go back up",
+  "bin.down": "Go down into the bin",
+  "rescue.sameFull": "Pieces of one block count as one. You need {n} more block{s}.",
+  "rescue.sameStuck": "Pieces of one block count as one. You need {n} more block{s}. Tap Restart.",
+  "bin.skip": "Skip"
+};
+
+const gameText = {
+  bind(element, key, values = {}, attribute = 'textContent') {
+    if (!element) return;
+    const pattern = GAME_TEXT[key] ?? key;
+    const value = String(pattern).replace(/\{(\w+)\}/g, (token, name) => (
+      Object.prototype.hasOwnProperty.call(values, name) ? values[name] : token
+    ));
+    if (attribute === 'textContent') element.textContent = value;
+    else element.setAttribute(attribute, value);
+  }
+};

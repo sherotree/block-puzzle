@@ -1,0 +1,12 @@
+{
+  "name": "block-puzzle-torture-chrome-extension",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Manifest V3 Chrome extension for Block Puzzle Torture.",
+  "homepage": "https://www.blockpuzzletorture.store/",
+  "scripts": {
+    "sync": "node ../../tools/build-chrome-extension.cjs",
+    "zip": "node ../../tools/build-chrome-extension.cjs --zip",
+    "check": "node ../../tools/build-chrome-extension.cjs --check"
+  }
+}

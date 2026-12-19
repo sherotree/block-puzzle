@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>html{touch-action:manipulation;touch-action:pan-x pan-y}</style>
+<script src="gesture-guard.js"></script>
+<meta name="theme-color" content="#fff7ea">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Block Puzzle Torture</title>
+<meta name="description" content="Play Block Puzzle Torture, a free browser block puzzle game. Fill the board with no gaps, cut blocks to fit, and throw the extras in the bin.">
+<link rel="canonical" href="https://www.blockpuzzletorture.store/">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Block Puzzle Torture">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Block Puzzle Torture">
+<meta property="og:description" content="Play Block Puzzle Torture, a free browser block puzzle game. Fill the board with no gaps, cut blocks to fit, and throw the extras in the bin.">
+<meta property="og:url" content="https://www.blockpuzzletorture.store/">
+<meta property="og:image" content="https://www.blockpuzzletorture.store/og.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Block Puzzle Torture">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Block Puzzle Torture">
+<meta name="twitter:description" content="Play Block Puzzle Torture, a free browser block puzzle game. Fill the board with no gaps, cut blocks to fit, and throw the extras in the bin.">
+<meta name="twitter:image" content="https://www.blockpuzzletorture.store/og.png?v=1">
+<style>
+:root{
+  --ink:#3a2c22; --ink2:#6f5a49; --paper:#fffaf1; --bar:#fff6e8; --line:#ecdcc4;
+  --accent:#ff7a5c; --accent2:#ffb347; --ok:#38b27d;
+  font-family:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fdf1de;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0}
+.dialog .card{touch-action:pan-y}
+main{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(8px + env(safe-area-inset-top)) clamp(12px,3.5vw,40px) 8px;
+  background:linear-gradient(#fffdf8,#fff4e2);border-bottom:1px solid var(--line);
+  box-shadow:0 2px 10px #b48a5a1f;position:relative;z-index:3}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.logo{width:30px;height:30px;flex:none;filter:drop-shadow(0 2px 2px #c0704a40)}
+.bin-logo,body.inBin .block-logo{display:none}
+body.inBin .bin-logo{display:block}
+h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+#levelLabel{position:absolute;left:50%;transform:translateX(-50%);font-weight:800;font-size:17px;
+  background:#fff;border:2px solid #ffd7a8;color:#a2512f;border-radius:999px;padding:4px 14px;
+  white-space:nowrap;box-shadow:0 2px 0 #f1c48f}
+nav{display:flex;gap:7px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+nav button{width:42px;height:40px;border-radius:12px;border:1.5px solid #ead2b0;background:#fff;
+  display:grid;place-items:center;box-shadow:0 2px 0 #ead2b0;color:#8a5a3a;padding:0}
+nav button:active{transform:translateY(2px);box-shadow:none}
+nav button:disabled{opacity:.35;cursor:default}
+nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#stage{position:relative;min-height:0;overflow:hidden;touch-action:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+footer{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px clamp(12px,3.5vw,40px) calc(8px + env(safe-area-inset-bottom));
+  background:linear-gradient(#fff4e2,#fffdf8);border-top:1px solid var(--line);z-index:3;min-height:52px}
+/* Reserve the wrapped height of both prompts so a cut never resizes the board. */
+.hint-slot{font-size:15px;font-weight:600;color:var(--ink2);line-height:1.35;min-height:2.7em;display:grid;align-items:center;flex:1;min-width:0}
+.hint-slot>span{grid-area:1/1;min-width:0}
+.hint-slot>[aria-hidden]{visibility:hidden;pointer-events:none}
+body.inBin .hint-slot>.hint-fill,body:not(.inBin) .hint-slot>.hint-rescue{display:none}
+#hint{transition:opacity .25s}
+#hint.flash{color:#c2452c}
+.tools{display:flex;align-items:center;gap:10px;flex:none}
+#cutBtn{display:flex;align-items:center;gap:5px;border:1.5px solid #ead2b0;background:#fff;border-radius:999px;padding:6px 12px 6px 10px;
+  font-weight:800;font-size:15px;color:#8a5a3a;box-shadow:0 2px 0 #ead2b0;font-variant-numeric:tabular-nums}
+#cutBtn[hidden]{display:none}
+#cutBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
+#cutBtn[aria-pressed=true]{background:#ffe6da;border-color:#ff8a5c;color:#c2452c;box-shadow:0 2px 0 #ff8a5c}
+#cutBtn:disabled{opacity:.35}
+#cutBtn.nudge{animation:nudge .9s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:none}50%{transform:scale(1.12)}}
+#helpBtn{border:1.5px solid #ead2b0;background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;
+  font-size:14px;color:#8a5a3a;box-shadow:0 2px 0 #ead2b0}
+#helpBtn[aria-pressed=true]{background:#fff2c9;border-color:#f2b84b;box-shadow:0 2px 0 #f2b84b}
+#helpBtn:disabled{opacity:.35}
+#count,#saved{font-weight:800;font-size:15px;color:#8a5a3a;white-space:nowrap;font-variant-numeric:tabular-nums}
+#count small,#saved small{font-size:13px;color:#b59272;font-weight:700}
+#saved svg{vertical-align:-.12em;width:1em;height:1em;fill:currentColor}
+#savedLbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#saved[hidden],#count[hidden]{display:none}
+#fade{position:absolute;inset:0;pointer-events:none;opacity:0;background:#8d979d;z-index:2}
+#binAsk{position:absolute;left:50%;top:50%;z-index:3;display:inline-flex;align-items:center;gap:8px;
+  min-height:44px;padding:7px 12px 7px 14px;white-space:nowrap;border-radius:16px;
+  border:2px solid #713417;color:#502004;font-weight:900;font-size:clamp(14px,3.85vw,17px);line-height:1.15;letter-spacing:-.03em;
+  background:linear-gradient(#ffe982,#ffbf22);box-shadow:inset 0 0 0 2px #fff7be,0 4px 0 #973c13,0 7px 10px #58270945;
+  transform:translate(-50%,-100%);transform-origin:var(--tip,50%) 100%;pointer-events:none;visibility:hidden}
+#binAsk::after{content:"";position:absolute;left:var(--tip,50%);bottom:-9px;width:13px;height:13px;margin-left:-7px;
+  background:#ffbf22;border-right:2px solid #713417;border-bottom:2px solid #713417;box-shadow:3px 3px 0 #973c13;transform:rotate(45deg)}
+#binAsk svg{height:1.48em;width:1.48em;flex:none}
+#binAsk:not(.on){display:none}
+#binAsk.on{pointer-events:auto;visibility:visible}
+#binAsk:focus-visible{outline:3px solid #006679;outline-offset:5px}
+#binAsk:active,#binAsk.pressed{transform:translate(-50%,calc(-100% + 3px));box-shadow:inset 0 0 0 2px #fff7be,0 1px 0 #973c13}
+@keyframes binPop{0%{transform:translate(-50%,calc(-100% + 5px)) scale(1)}68%{transform:translate(-50%,-100%) scale(1.055)}}
+@keyframes binPoint{0%,100%{transform:translateY(-1px)}50%{transform:translateY(2px)}}
+@media(prefers-reduced-motion:no-preference){
+  #binAsk.intro{animation:binPop .36s ease-out}
+  #binAsk.intro svg{animation:binPoint .58s ease-in-out 3}
+}
+#skipKiln{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:14px;z-index:4;
+  font:inherit;font-size:clamp(14px,2.1vw,16px);font-weight:700;line-height:1.3;
+  display:inline-flex;align-items:center;gap:9px;min-height:44px;max-width:84%;padding:10px 15px;
+  border:1px solid #fff9ecaa;border-radius:14px;background:#2b211bca;color:#fffaf2;
+  box-shadow:0 2px 5px #321b152b;touch-action:manipulation}
+#skipKiln::after{content:"";width:14px;height:12px;background:currentColor;
+  clip-path:polygon(0 0,74% 50%,74% 0,100% 0,100% 100%,74% 100%,74% 50%,0 100%)}
+#skipKiln:active{transform:translateY(1px)}
+#skipKiln:focus-visible{outline:3px solid #ffcf5c;outline-offset:3px}
+#skipKiln[hidden]{display:none}
+/* Isolate the changing controls from the game and the static artwork during a bin clear. */
+body.inBin :is(#undoBtn,#redoBtn), body.inBin footer>*{will-change:opacity}
+body.inBin #arcadeFace{transform:translateZ(0)}
+body.cinema footer>*{visibility:hidden}
+#pauseDlg .card{max-height:94dvh;overflow:auto;overscroll-behavior:contain}
+@media(max-height:520px){
+  .title-card{max-height:96dvh;overflow:auto;padding-block:8px}
+  .big-logo{height:68px}
+  .title-name{font-size:24px!important;margin-bottom:8px!important}
+}
+.dialog{position:fixed;inset:0;display:none;place-items:center;z-index:10;background:#5a3a2033;backdrop-filter:blur(2px)}
+.dialog.open{display:grid}
+.card{width:min(330px,86vw);background:#fffaf1;border-radius:22px;padding:26px 22px 20px;text-align:center;
+  box-shadow:0 18px 50px #6b3d1a40,0 3px 0 #f0cf9f;border:2px solid #f6dcb6;animation:pop .32s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.82);opacity:0}to{transform:none;opacity:1}}
+.card .sub{font-size:14px;font-weight:800;color:#c07a43;letter-spacing:.04em;margin:0 0 6px}
+.card h2{margin:0 0 20px;font-size:27px;letter-spacing:-.03em}
+.credit{margin:14px 0 0!important;font-size:11px!important;color:#b8987a!important;font-weight:600!important;letter-spacing:0!important;line-height:1.4}
+.card button{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800}
+.primary{background:linear-gradient(#ff8f6b,#ff6b4a);color:#fff;box-shadow:0 4px 0 #c94a2f}
+.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #c94a2f}
+.secondary{margin-top:10px;background:#fff;color:#8a5a3a;box-shadow:0 3px 0 #ead2b0;border:1.5px solid #ead2b0!important}
+#titleDlg{background:linear-gradient(#ffffff00 30%,#fff4e255)}
+.title-card{padding-top:18px}
+.big-logo{width:150px;height:120px;display:block;margin:0 auto 2px;filter:drop-shadow(0 6px 6px #b86a3a33)}
+.title-name{font-size:34px!important;margin-bottom:22px!important}
+.card button[hidden]{display:none}
+.pick-card h2{margin-bottom:14px}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:min(46vh,312px);overflow-y:auto;overscroll-behavior:contain;
+  padding:3px 3px 8px;margin:0 -3px 4px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.card .levels button{width:auto;height:48px;padding:0;border-radius:13px;border:1.5px solid #ead2b0;background:#fff;color:#8a5a3a;
+  font-size:18px;font-weight:800;box-shadow:0 2px 0 #ead2b0;font-variant-numeric:tabular-nums}
+.card .levels button:active{transform:translateY(2px);box-shadow:none}
+.card .levels button.here{background:#fff2c9;border-color:#f2b84b;box-shadow:0 2px 0 #f2b84b}
+nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;color:#c2452c;box-shadow:0 2px 0 #ff8a5c}
+#arcadeFace{position:absolute;z-index:11;left:calc(6px + env(safe-area-inset-left));bottom:6px;display:block;width:38px;height:38px;padding:6px;line-height:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#arcadeFace svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(1px 2px 1.5px rgba(0,0,0,.35))}
+#arcadeFace:active svg{transform:scale(.88)}
+#reload{white-space:nowrap;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:20;
+  background:#fff;border:2px solid #f2b84b;border-radius:16px;padding:16px 22px;font-weight:800;font-size:17px;box-shadow:0 10px 30px #0002}
+@media (max-width:560px){
+  h1{font-size:18px}.logo{width:26px;height:26px}
+  #levelLabel{font-size:15px;padding:3px 11px}
+  nav button{width:38px;height:36px;border-radius:11px}
+  nav svg{width:19px;height:19px}
+  .hint-slot{font-size:13.5px}
+  footer{min-height:48px}
+}
+@media (max-width:520px){ #levelLabel{position:static;transform:none;margin-right:auto} }
+@media (max-width:465px){
+  header{padding-inline:10px;gap:6px}
+  .brand{gap:5px} h1{font-size:16px}
+  #levelLabel{font-size:13px;padding:3px 7px}
+  nav{gap:5px} nav button{width:35px;height:35px;border-radius:10px} nav svg{width:18px;height:18px}
+}
+@media (max-width:385px){
+  header{padding-inline:7px;gap:4px}
+  .brand{gap:4px} .logo{width:23px;height:23px} h1{font-size:14px}
+  #levelLabel{font-size:12.5px;padding-inline:5px}
+  nav{gap:4px} nav button{width:33px}
+}
+@media (max-height:520px){
+  header{padding-top:4px;padding-bottom:4px} footer{min-height:40px;padding-top:4px;padding-bottom:4px}
+}
+.effects-setting{border:0;min-width:0;margin:17px 0 0;padding:0;color:var(--ink2);font-size:14px}
+.effects-setting legend{margin:auto;padding:0 5px 6px;font-weight:700}
+.effects-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.effects-options label{position:relative;cursor:pointer;touch-action:manipulation}
+.effects-options input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.effects-options span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:45px;padding:3px 2px;
+  border:1.5px solid var(--line);border-radius:12px;background:#fff;font-weight:700;color:var(--ink2)}
+.effects-options canvas{display:block;width:32px;height:32px}
+.effects-options input:checked+span{background:#fff0dc;color:#913c18;border-color:#e47842;box-shadow:inset 0 0 0 1px #e47842}
+.effects-options input:focus-visible+span{outline:3px solid #276fb1;outline-offset:2px}
+@media(max-width:350px){.effects-options span{font-size:13px;gap:2px}.effects-options canvas{width:27px;height:27px}}
+@media (max-width:520px){
+  main{grid-template-columns:minmax(0,1fr)}
+  .hint-slot{overflow-wrap:anywhere}
+  .brand h1{overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:495px){
+  h1{font-size:clamp(12px,calc(5vw - 6px),16px)}
+  footer{gap:7px} .tools{gap:7px}
+  #cutBtn{padding-inline:8px}
+  #helpBtn{padding-inline:10px}
+}
+@media (max-width:465px){
+  footer{padding-inline:8px;gap:6px}
+  .tools{gap:6px}
+  .hint-slot{font-size:clamp(12px,3.25vw,13px)}
+  #cutBtn{font-size:14px;gap:3px;padding:5px 6px}
+  #helpBtn{padding:6px 8px}
+  #count,#saved{font-size:14px}
+}
+@media (max-width:430px){
+  /* Keep the remaining count and the full accessible name beside the scissors. */
+  #cutBtn{min-width:44px;justify-content:center}
+  #cutN{display:none}
+  #cutBtn::after{content:attr(data-left)}
+}
+@media (max-width:375px){
+  #helpBtn{padding-inline:6px}
+  #saved,#count{font-size:13px}
+  .tools{gap:5px}
+}
+@media (max-width:355px){
+  .brand h1{white-space:normal;text-wrap:balance;line-height:1.15}
+}
+@media (max-width:319px){ .brand h1{display:none} }
+#titleDlg .card,#pauseDlg .card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-height:500px){#skipKiln{right:10px;bottom:9px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg class="logo block-logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 12h26v13h18v29H10z" fill="#ff7a5c" stroke="#b5432c" stroke-width="3.4" stroke-linejoin="round"/><path d="M10 12h26v13h18" fill="none" stroke="#ffb59e" stroke-width="2.4" transform="translate(3 3) scale(.92)"/><circle cx="24" cy="38" r="5.4" fill="#fff"/><circle cx="39" cy="38" r="5.4" fill="#fff"/><circle cx="24.6" cy="39.2" r="2.8" fill="#2a211b"/><circle cx="39.6" cy="39.2" r="2.8" fill="#2a211b"/><path d="M26 46q6 5 12 0" stroke="#2a211b" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>
+    <svg class="logo bin-logo" viewBox="0 0 64 64" role="img" aria-label="Bin">
+      <defs>
+        <linearGradient id="binSteel"><stop stop-color="#87929b"/><stop offset=".27" stop-color="#e6edf0"/><stop offset=".58" stop-color="#aab6bc"/><stop offset="1" stop-color="#737e89"/></linearGradient>
+      </defs>
+      <g stroke="#524a43" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="url(#binSteel)" d="M13 20h38l-3 32q-.4 5-16 5T16 52z"/>
+        <path fill="none" stroke="#6a7178" d="m22 29 1.5 19M32 30v20m10-21-1.5 19"/>
+        <path fill="#afb9bf" d="M24 15v-5q0-3 8-3t8 3v5Z"/>
+        <path fill="url(#binSteel)" d="M9 18c1-8 45-8 46 0v4q-23 4-46 0Z"/>
+        <path fill="none" stroke="#f8fbff" stroke-width="2.5" d="M15 18q7-2.6 16-2"/>
+      </g>
+    </svg>
+    <h1>Block Puzzle Torture</h1>
+  </div>
+  <div id="levelLabel">Level 1</div>
+  <nav>
+    <button id="undoBtn" aria-label="Undo last placement" title="Undo last placement" disabled><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4.5 11H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+    <button id="redoBtn" aria-label="Restart level" title="Restart level" disabled><svg viewBox="0 0 24 24"><path d="M20.5 4.5v5h-5"/><path d="M19.4 14.3A7.8 7.8 0 1 1 17.6 6.2l2.9 3.3"/></svg></button>
+    <button id="soundBtn" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke-width="1.6"/><path id="waves" d="M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11"/></svg></button>
+    <button id="pauseBtn" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.2"/></svg></button>
+  </nav>
+</header>
+<section id="stage"><canvas id="scene" tabindex="-1"></canvas><div id="fade"></div><button id="skipKiln" type="button" hidden>Skip</button>
+<a id="arcadeFace" href="https://aaffffffffff123-lang.github.io/arcade/" target="_top" aria-label="Hyeomgyu Arcade">
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M24.00 2.84 C27.19 2.93 30.48 3.49 33.44 4.70 C36.39 5.91 39.79 7.65 41.72 10.08 C43.64 12.51 44.41 16.18 44.97 19.28 C45.53 22.39 45.73 25.72 45.08 28.74 C44.42 31.76 43.07 35.11 41.06 37.40 C39.05 39.69 35.87 41.15 33.03 42.47 C30.19 43.79 27.09 45.14 24.00 45.31 C20.91 45.47 17.40 44.72 14.49 43.46 C11.58 42.19 8.30 40.21 6.54 37.72 C4.78 35.22 4.45 31.57 3.93 28.51 C3.41 25.45 2.76 22.23 3.42 19.37 C4.08 16.52 6.10 13.90 7.91 11.36 C9.72 8.82 11.61 5.56 14.29 4.14 C16.97 2.72 20.81 2.75 24.00 2.84 Z" fill="#221D1F"/>
+    <g stroke="#EFF1EC" stroke-width="2.2" stroke-linecap="round" fill="none">
+      <path d="M13.2 8.4V17.9"/><path d="M20.4 6.2V16.6"/><path d="M27.6 6.2V16.6"/><path d="M34.6 8.8V18.3"/>
+    </g>
+    <g fill="#EFF1EC"><ellipse cx="18.1" cy="25.2" rx="2" ry="2.3"/><ellipse cx="29.9" cy="25.2" rx="2" ry="2.3"/></g>
+    <path d="M19.9 32.3a4.6 4.6 0 0 0 8.2 0" fill="none" stroke="#EFF1EC" stroke-width="2.3" stroke-linecap="round"/>
+  </svg>
+</a></section>
+<footer>
+  <div class="hint-slot">
+    <span id="hint" role="status"></span>
+    <span aria-hidden="true" class="hint-aim">Draw a line where you want to cut. Cuts cannot be undone.</span>
+    <span aria-hidden="true" class="hint-fill">Drag the blocks to fill the board. Leave no gaps.</span>
+    <span aria-hidden="true" class="hint-rescue">Fill the board with as many blocks as you can.</span>
+  </div>
+  <div class="tools">
+    <button id="cutBtn" aria-pressed="false" aria-label="Cut with scissors" title="Cut with scissors" hidden><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M8.3 7.9 20 18.2M8.3 16.1 20 5.8"/></svg><b id="cutN"></b></button>
+    <button id="helpBtn" aria-pressed="false">Hint</button>
+    <span id="count"></span>
+    <span id="saved" hidden title="Blocks used"><span id="savedLbl">Blocks used</span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="6.4" height="6.4" rx="1"/><rect x="1" y="8.6" width="6.4" height="6.4" rx="1"/><rect x="8.6" y="8.6" width="6.4" height="6.4" rx="1"/></svg> <span id="savedNum"></span> <small id="savedGoal"></small></span>
+  </div>
+</footer>
+</main>
+<div class="dialog" id="pauseDlg"><div class="card">
+  <p class="sub" id="pauseSub">Level 1</p><h2>Pause</h2>
+  <button class="primary" id="resumeBtn">Resume</button>
+  <button class="secondary" id="restartBtn">Restart level</button>
+  <button class="secondary" id="upBtn" hidden>Go back up</button>
+  <button class="secondary" id="replayBtn" hidden>Replay a level</button>
+  <button class="secondary" id="downBtn" hidden>Go down into the bin</button>
+  <p class="sub credit">Piano samples: Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0)</p>
+</div></div>
+<div class="dialog" id="redoDlg"><div class="card">
+  <p class="sub" id="redoSub">Level 1</p><h2>Restart this level?</h2>
+  <button class="primary" id="redoYes">Start over</button>
+  <button class="secondary" id="redoNo">Resume</button>
+</div></div>
+<div class="dialog" id="clearDlg"><div class="card">
+  <p class="sub" id="clearSub">Level 1</p><h2>Level cleared</h2>
+  <button class="primary" id="nextBtn">Next level</button>
+</div></div>
+<div class="dialog open" id="titleDlg"><div class="card title-card">
+  <svg class="big-logo" viewBox="0 0 120 96" aria-hidden="true">
+    <g transform="rotate(-6 60 48)">
+      <path d="M14 22h40v18h24v40H14z" fill="#ff6a52" stroke="#b5432c" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="34" cy="56" r="7.5" fill="#fff" stroke="#2a1d15" stroke-width="2.4"/><circle cx="55" cy="56" r="7.5" fill="#fff" stroke="#2a1d15" stroke-width="2.4"/>
+      <circle cx="35" cy="57.5" r="3.6" fill="#2a1d15"/><circle cx="56" cy="57.5" r="3.6" fill="#2a1d15"/>
+      <path d="M38 67q7 6 14 0" stroke="#2a1d15" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(8 92 56)">
+      <path d="M80 30h26v52H80z" fill="#3fa2ff" stroke="#22629e" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="88" cy="52" r="5.5" fill="#fff" stroke="#2a1d15" stroke-width="2"/><circle cx="99" cy="52" r="5.5" fill="#fff" stroke="#2a1d15" stroke-width="2"/>
+      <circle cx="88.6" cy="53" r="2.6" fill="#2a1d15"/><circle cx="99.6" cy="53" r="2.6" fill="#2a1d15"/>
+      <path d="M90 61q4 3 8 0" stroke="#2a1d15" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    </g>
+  </svg>
+  <h2 class="title-name">Block Puzzle Torture</h2>
+  <button class="primary" id="startBtn">Start</button>
+  <button class="secondary" id="titleReplayBtn" hidden>Replay a level</button>
+  <fieldset class="effects-setting" id="effectsSetting">
+    <legend>Visual style</legend>
+    <div class="effects-options">
+      <label><input type="radio" name="splash" value="classic"><span>
+        <canvas width="96" height="96" aria-hidden="true"></canvas><b>Classic</b>
+      </span></label>
+      <label><input type="radio" name="splash" value="current" checked><span>
+        <canvas width="96" height="96" aria-hidden="true"></canvas><b>Current</b>
+      </span></label>
+    </div>
+  </fieldset>
+</div></div>
+<div class="dialog" id="pickDlg"><div class="card pick-card">
+  <h2>Replay a level</h2>
+  <div class="levels" id="levelGrid"></div>
+  <button class="secondary" id="pickBack">Back</button>
+</div></div>
+<button id="reload">Reload screen</button>
+<script src="messages.js?v=18"></script>
+<script src="display-labels.js"></script>
+<script src="three.js"></script>
+<script src="puzzles.js"></script>
+<!-- Piano samples: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0) -->
+<script src="piano.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

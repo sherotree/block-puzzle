@@ -48,6 +48,7 @@ The zero-dependency cores live under [`packages/`](packages). They extract the g
 - TypeScript [`packages/ts`](packages/ts) — npm [`block-puzzle-torture`](https://www.npmjs.com/package/block-puzzle-torture), JSR [`@sherotree/block-puzzle-torture`](https://jsr.io/@sherotree/block-puzzle-torture)
 - Python [`packages/python`](packages/python) — PyPI `block-puzzle-torture` (import `block_puzzle_torture`)
 - Rust [`packages/rust`](packages/rust) — crates.io `block-puzzle-torture` (Rust crate `block_puzzle_torture`)
+- Chrome extension [`packages/chrome-extension`](packages/chrome-extension) — Manifest V3 unpacked load, English only
 
 ```bash
 npm install block-puzzle-torture
@@ -67,6 +68,10 @@ block-puzzle-torture = "0.1.0"
 ```
 
 See [`packages/ts/README.md`](packages/ts/README.md), [`packages/python/README.md`](packages/python/README.md), and [`packages/rust/README.md`](packages/rust/README.md) for the APIs.
+
+## Chrome extension
+
+Load [`packages/chrome-extension`](packages/chrome-extension) unpacked in `chrome://extensions` (Developer mode). The toolbar icon opens the game in a full tab. See [`packages/chrome-extension/README.md`](packages/chrome-extension/README.md) to package a Chrome Web Store `.zip`.
 
 ## Credits
 
