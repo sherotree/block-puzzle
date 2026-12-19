@@ -2,6 +2,8 @@
 
 Live Demo: https://www.blockpuzzletorture.store/
 
+[![Block Puzzle Torture](https://raw.githubusercontent.com/sherotree/block-puzzle/main/og.png)](https://www.blockpuzzletorture.store/)
+
 Zero-dependency TypeScript core for **Block Puzzle Torture**: polyomino geometry, a non-rotatable exact-cover solver with one-seam guillotine cuts, a seeded level generator, a compact bin-rescue codec, and a headless game-state helper.
 
 The algorithms match the browser game in this repository. They have no DOM, canvas, or renderer dependency.

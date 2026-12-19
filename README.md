@@ -2,6 +2,8 @@
 
 Live Demo: https://www.blockpuzzletorture.store/
 
+[![Block Puzzle Torture](https://raw.githubusercontent.com/sherotree/block-puzzle/main/og.png)](https://www.blockpuzzletorture.store/)
+
 **[Play Block Puzzle Torture online](https://www.blockpuzzletorture.store/)** — a free browser block puzzle game. No download, no account.
 
 Block Puzzle Torture is a 3D packing puzzle you play in the browser. Drag blocks onto the board, leave no gaps, cut pieces that will not fit, and throw the leftovers in the bin.
