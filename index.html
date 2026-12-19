@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
@@ -12,25 +12,30 @@ document.addEventListener('gesturechange', e => e.preventDefault(), {capture:tru
 <meta name="theme-color" content="#fff7ea">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title data-i18n="game.title">블록 퍼즐</title>
-<meta name="description" content="">
+<title>Block Puzzle Torture</title>
+<meta name="description" content="Play Block Puzzle Torture, a free browser block puzzle game. Fill the board with no gaps, cut blocks to fit, and throw the extras in the bin.">
+<link rel="canonical" href="https://www.blockpuzzletorture.store/">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <meta property="og:type" content="website">
-<meta property="og:title" data-i18n-content="game.title" content="블록 퍼즐">
-<meta property="og:description" content="">
-<meta property="og:url" content="https://aaffffffffff123-lang.github.io/block-puzzle/">
-<meta property="og:image" content="https://aaffffffffff123-lang.github.io/block-puzzle/og.png?v=1">
+<meta property="og:site_name" content="Block Puzzle Torture">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Block Puzzle Torture">
+<meta property="og:description" content="Play Block Puzzle Torture, a free browser block puzzle game. Fill the board with no gaps, cut blocks to fit, and throw the extras in the bin.">
+<meta property="og:url" content="https://www.blockpuzzletorture.store/">
+<meta property="og:image" content="https://www.blockpuzzletorture.store/og.png?v=1">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" data-i18n-content="game.title" content="블록 퍼즐">
+<meta property="og:image:alt" content="Block Puzzle Torture">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://aaffffffffff123-lang.github.io/block-puzzle/og.png?v=1">
+<meta name="twitter:title" content="Block Puzzle Torture">
+<meta name="twitter:description" content="Play Block Puzzle Torture, a free browser block puzzle game. Fill the board with no gaps, cut blocks to fit, and throw the extras in the bin.">
+<meta name="twitter:image" content="https://www.blockpuzzletorture.store/og.png?v=1">
 <style>
 :root{
   --ink:#3a2c22; --ink2:#6f5a49; --paper:#fffaf1; --bar:#fff6e8; --line:#ecdcc4;
   --accent:#ff7a5c; --accent2:#ffb347; --ok:#38b27d;
-  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-family:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   color:var(--ink);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -64,10 +69,10 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:8px clamp(12px,3.5vw,40px) calc(8px + env(safe-area-inset-bottom));
   background:linear-gradient(#fff4e2,#fffdf8);border-top:1px solid var(--line);z-index:3;min-height:52px}
 /* Reserve the wrapped height of both prompts so a cut never resizes the board. */
-.hint-slot{font-size:15px;font-weight:600;color:var(--ink2);word-break:keep-all;line-height:1.35;min-height:2.7em;display:grid;align-items:center;flex:1;min-width:0}
+.hint-slot{font-size:15px;font-weight:600;color:var(--ink2);line-height:1.35;min-height:2.7em;display:grid;align-items:center;flex:1;min-width:0}
 .hint-slot>span{grid-area:1/1;min-width:0}
 .hint-slot>[aria-hidden]{visibility:hidden;pointer-events:none}
-body.inBin .hint-slot>[data-i18n="hint.fill"],body:not(.inBin) .hint-slot>[data-i18n="rescue.ask"]{display:none}
+body.inBin .hint-slot>.hint-fill,body:not(.inBin) .hint-slot>.hint-rescue{display:none}
 #hint{transition:opacity .25s}
 #hint.flash{color:#c2452c}
 .tools{display:flex;align-items:center;gap:10px;flex:none}
@@ -192,18 +197,13 @@ nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;c
 .effects-options input:checked+span{background:#fff0dc;color:#913c18;border-color:#e47842;box-shadow:inset 0 0 0 1px #e47842}
 .effects-options input:focus-visible+span{outline:3px solid #276fb1;outline-offset:2px}
 @media(max-width:350px){.effects-options span{font-size:13px;gap:2px}.effects-options canvas{width:27px;height:27px}}
-.language-setting{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:14px;color:var(--ink2)}
-.language-setting select{max-width:75%;min-height:32px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;font:inherit}
-html:lang(ja){font-family:system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif}
-html:lang(zh){font-family:system-ui,sans-serif}
-:is(html:lang(ja),html:lang(zh)) .hint-slot{word-break:normal;line-break:strict}
 @media (max-width:520px){
   main{grid-template-columns:minmax(0,1fr)}
   .hint-slot{overflow-wrap:anywhere}
   .brand h1{overflow:hidden;text-overflow:ellipsis}
 }
 @media (max-width:495px){
-  :is(html:lang(ja),html:lang(en)) h1{font-size:clamp(12px,calc(5vw - 6px),16px)}
+  h1{font-size:clamp(12px,calc(5vw - 6px),16px)}
   footer{gap:7px} .tools{gap:7px}
   #cutBtn{padding-inline:8px}
   #helpBtn{padding-inline:10px}
@@ -228,7 +228,7 @@ html:lang(zh){font-family:system-ui,sans-serif}
   .tools{gap:5px}
 }
 @media (max-width:355px){
-  :is(html:lang(ja),html:lang(en)) .brand h1{white-space:normal;text-wrap:balance;line-height:1.15}
+  .brand h1{white-space:normal;text-wrap:balance;line-height:1.15}
 }
 @media (max-width:319px){ .brand h1{display:none} }
 #titleDlg .card,#pauseDlg .card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}
@@ -240,7 +240,7 @@ html:lang(zh){font-family:system-ui,sans-serif}
 <header>
   <div class="brand">
     <svg class="logo block-logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 12h26v13h18v29H10z" fill="#ff7a5c" stroke="#b5432c" stroke-width="3.4" stroke-linejoin="round"/><path d="M10 12h26v13h18" fill="none" stroke="#ffb59e" stroke-width="2.4" transform="translate(3 3) scale(.92)"/><circle cx="24" cy="38" r="5.4" fill="#fff"/><circle cx="39" cy="38" r="5.4" fill="#fff"/><circle cx="24.6" cy="39.2" r="2.8" fill="#2a211b"/><circle cx="39.6" cy="39.2" r="2.8" fill="#2a211b"/><path d="M26 46q6 5 12 0" stroke="#2a211b" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>
-    <svg class="logo bin-logo" viewBox="0 0 64 64" role="img" data-i18n-aria-label="bin.name">
+    <svg class="logo bin-logo" viewBox="0 0 64 64" role="img" aria-label="Bin">
       <defs>
         <linearGradient id="binSteel"><stop stop-color="#87929b"/><stop offset=".27" stop-color="#e6edf0"/><stop offset=".58" stop-color="#aab6bc"/><stop offset="1" stop-color="#737e89"/></linearGradient>
       </defs>
@@ -252,18 +252,18 @@ html:lang(zh){font-family:system-ui,sans-serif}
         <path fill="none" stroke="#f8fbff" stroke-width="2.5" d="M15 18q7-2.6 16-2"/>
       </g>
     </svg>
-    <h1 data-i18n="game.title">블록 퍼즐</h1>
+    <h1>Block Puzzle Torture</h1>
   </div>
-  <div id="levelLabel">레벨 1</div>
+  <div id="levelLabel">Level 1</div>
   <nav>
-    <button id="undoBtn" data-i18n-aria-label="undo" aria-label="마지막 배치 되돌리기" data-i18n-title="undo" title="마지막 배치 되돌리기" disabled><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4.5 11H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
-    <button id="redoBtn" data-i18n-aria-label="restart" aria-label="이 판 다시 하기" data-i18n-title="restart" title="이 판 다시 하기" disabled><svg viewBox="0 0 24 24"><path d="M20.5 4.5v5h-5"/><path d="M19.4 14.3A7.8 7.8 0 1 1 17.6 6.2l2.9 3.3"/></svg></button>
-    <button id="soundBtn" data-i18n-aria-label="sound" aria-label="소리" data-i18n-title="sound" title="소리"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke-width="1.6"/><path id="waves" d="M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11"/></svg></button>
-    <button id="pauseBtn" data-i18n-aria-label="pause" aria-label="일시정지" data-i18n-title="pause" title="일시정지"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.2"/></svg></button>
+    <button id="undoBtn" aria-label="Undo last placement" title="Undo last placement" disabled><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4.5 11H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+    <button id="redoBtn" aria-label="Restart level" title="Restart level" disabled><svg viewBox="0 0 24 24"><path d="M20.5 4.5v5h-5"/><path d="M19.4 14.3A7.8 7.8 0 1 1 17.6 6.2l2.9 3.3"/></svg></button>
+    <button id="soundBtn" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke-width="1.6"/><path id="waves" d="M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11"/></svg></button>
+    <button id="pauseBtn" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3.2"/></svg></button>
   </nav>
 </header>
-<section id="stage"><canvas id="scene" tabindex="-1"></canvas><div id="fade"></div><button id="skipKiln" type="button" hidden data-i18n="bin.skip">건너뛰기</button>
-<a id="arcadeFace" href="https://aaffffffffff123-lang.github.io/arcade/" target="_top" data-i18n-aria-label="arcade" aria-label="혐규오락실">
+<section id="stage"><canvas id="scene" tabindex="-1"></canvas><div id="fade"></div><button id="skipKiln" type="button" hidden>Skip</button>
+<a id="arcadeFace" href="https://aaffffffffff123-lang.github.io/arcade/" target="_top" aria-label="Hyeomgyu Arcade">
   <svg viewBox="0 0 48 48" aria-hidden="true">
     <path d="M24.00 2.84 C27.19 2.93 30.48 3.49 33.44 4.70 C36.39 5.91 39.79 7.65 41.72 10.08 C43.64 12.51 44.41 16.18 44.97 19.28 C45.53 22.39 45.73 25.72 45.08 28.74 C44.42 31.76 43.07 35.11 41.06 37.40 C39.05 39.69 35.87 41.15 33.03 42.47 C30.19 43.79 27.09 45.14 24.00 45.31 C20.91 45.47 17.40 44.72 14.49 43.46 C11.58 42.19 8.30 40.21 6.54 37.72 C4.78 35.22 4.45 31.57 3.93 28.51 C3.41 25.45 2.76 22.23 3.42 19.37 C4.08 16.52 6.10 13.90 7.91 11.36 C9.72 8.82 11.61 5.56 14.29 4.14 C16.97 2.72 20.81 2.75 24.00 2.84 Z" fill="#221D1F"/>
     <g stroke="#EFF1EC" stroke-width="2.2" stroke-linecap="round" fill="none">
@@ -276,46 +276,35 @@ html:lang(zh){font-family:system-ui,sans-serif}
 <footer>
   <div class="hint-slot">
     <span id="hint" role="status"></span>
-    <span aria-hidden="true" data-i18n="hint.aim"></span>
-    <span aria-hidden="true" data-i18n="hint.fill"></span>
-    <span aria-hidden="true" data-i18n="rescue.ask"></span>
+    <span aria-hidden="true" class="hint-aim">Draw a line where you want to cut. Cuts cannot be undone.</span>
+    <span aria-hidden="true" class="hint-fill">Drag the blocks to fill the board. Leave no gaps.</span>
+    <span aria-hidden="true" class="hint-rescue">Fill the board with as many blocks as you can.</span>
   </div>
   <div class="tools">
-    <button id="cutBtn" aria-pressed="false" data-i18n-aria-label="cut" aria-label="가위로 자르기" data-i18n-title="cut" title="가위로 자르기" hidden><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M8.3 7.9 20 18.2M8.3 16.1 20 5.8"/></svg><b id="cutN"></b></button>
-    <button id="helpBtn" aria-pressed="false" data-i18n="hint">힌트</button>
+    <button id="cutBtn" aria-pressed="false" aria-label="Cut with scissors" title="Cut with scissors" hidden><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M8.3 7.9 20 18.2M8.3 16.1 20 5.8"/></svg><b id="cutN"></b></button>
+    <button id="helpBtn" aria-pressed="false">Hint</button>
     <span id="count"></span>
-    <span id="saved" hidden data-i18n-title="rescue.saved"><span id="savedLbl" data-i18n="rescue.saved"></span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="6.4" height="6.4" rx="1"/><rect x="1" y="8.6" width="6.4" height="6.4" rx="1"/><rect x="8.6" y="8.6" width="6.4" height="6.4" rx="1"/></svg> <span id="savedNum"></span> <small id="savedGoal"></small></span>
+    <span id="saved" hidden title="Blocks used"><span id="savedLbl">Blocks used</span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="6.4" height="6.4" rx="1"/><rect x="1" y="8.6" width="6.4" height="6.4" rx="1"/><rect x="8.6" y="8.6" width="6.4" height="6.4" rx="1"/></svg> <span id="savedNum"></span> <small id="savedGoal"></small></span>
   </div>
 </footer>
 </main>
 <div class="dialog" id="pauseDlg"><div class="card">
-  <p class="sub" id="pauseSub">레벨 1</p><h2 data-i18n="pause">일시정지</h2>
-  <button class="primary" id="resumeBtn" data-i18n="resume">계속하기</button>
-  <button class="secondary" id="restartBtn" data-i18n="restart">이 판 다시 하기</button>
-  <button class="secondary" id="upBtn" hidden data-i18n="bin.up">위로 올라가기</button>
-  <button class="secondary" id="replayBtn" hidden data-i18n="replay">지난 판 다시 하기</button>
-  <button class="secondary" id="downBtn" hidden data-i18n="bin.down">쓰레기통으로 내려가기</button>
-  <label class="language-setting">
-    <span data-i18n="settings.language">언어</span>
-    <select data-language-select>
-      <option value="auto" data-i18n="settings.auto">브라우저 언어</option>
-      <option value="ko" lang="ko">한국어</option>
-      <option value="ja" lang="ja">日本語</option>
-      <option value="en" lang="en">English</option>
-      <option value="zh-Hans" lang="zh-Hans">简体中文</option>
-      <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
-    </select>
-  </label>
-  <p class="sub credit" data-i18n="pianoCredit">피아노 음원: Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0)</p>
+  <p class="sub" id="pauseSub">Level 1</p><h2>Pause</h2>
+  <button class="primary" id="resumeBtn">Resume</button>
+  <button class="secondary" id="restartBtn">Restart level</button>
+  <button class="secondary" id="upBtn" hidden>Go back up</button>
+  <button class="secondary" id="replayBtn" hidden>Replay a level</button>
+  <button class="secondary" id="downBtn" hidden>Go down into the bin</button>
+  <p class="sub credit">Piano samples: Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0)</p>
 </div></div>
 <div class="dialog" id="redoDlg"><div class="card">
-  <p class="sub" id="redoSub">레벨 1</p><h2 data-i18n="restartPrompt">다시 할까요?</h2>
-  <button class="primary" id="redoYes" data-i18n="startOver">처음부터 다시 하기</button>
-  <button class="secondary" id="redoNo" data-i18n="resume">계속하기</button>
+  <p class="sub" id="redoSub">Level 1</p><h2>Restart this level?</h2>
+  <button class="primary" id="redoYes">Start over</button>
+  <button class="secondary" id="redoNo">Resume</button>
 </div></div>
 <div class="dialog" id="clearDlg"><div class="card">
-  <p class="sub" id="clearSub">레벨 1</p><h2 data-i18n="levelClear">레벨 클리어</h2>
-  <button class="primary" id="nextBtn" data-i18n="nextLevel">다음 레벨</button>
+  <p class="sub" id="clearSub">Level 1</p><h2>Level cleared</h2>
+  <button class="primary" id="nextBtn">Next level</button>
 </div></div>
 <div class="dialog open" id="titleDlg"><div class="card title-card">
   <svg class="big-logo" viewBox="0 0 120 96" aria-hidden="true">
@@ -332,47 +321,29 @@ html:lang(zh){font-family:system-ui,sans-serif}
       <path d="M90 61q4 3 8 0" stroke="#2a1d15" stroke-width="2.4" fill="none" stroke-linecap="round"/>
     </g>
   </svg>
-  <h2 class="title-name" data-i18n="game.title">블록 퍼즐</h2>
-  <button class="primary" id="startBtn" data-i18n="start">시작하기</button>
-  <button class="secondary" id="titleReplayBtn" hidden data-i18n="replay">지난 판 다시 하기</button>
+  <h2 class="title-name">Block Puzzle Torture</h2>
+  <button class="primary" id="startBtn">Start</button>
+  <button class="secondary" id="titleReplayBtn" hidden>Replay a level</button>
   <fieldset class="effects-setting" id="effectsSetting">
-    <legend data-i18n="settings.effects">연출 모드</legend>
+    <legend>Visual style</legend>
     <div class="effects-options">
       <label><input type="radio" name="splash" value="classic"><span>
-        <canvas width="96" height="96" aria-hidden="true"></canvas><b data-i18n="settings.classic">이전 버전</b>
+        <canvas width="96" height="96" aria-hidden="true"></canvas><b>Classic</b>
       </span></label>
       <label><input type="radio" name="splash" value="current" checked><span>
-        <canvas width="96" height="96" aria-hidden="true"></canvas><b data-i18n="settings.current">현재 버전</b>
+        <canvas width="96" height="96" aria-hidden="true"></canvas><b>Current</b>
       </span></label>
     </div>
   </fieldset>
-  <label class="language-setting">
-    <span data-i18n="settings.language">언어</span>
-    <select data-language-select>
-      <option value="auto" data-i18n="settings.auto">브라우저 언어</option>
-      <option value="ko" lang="ko">한국어</option>
-      <option value="ja" lang="ja">日本語</option>
-      <option value="en" lang="en">English</option>
-      <option value="zh-Hans" lang="zh-Hans">简体中文</option>
-      <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
-    </select>
-  </label>
 </div></div>
 <div class="dialog" id="pickDlg"><div class="card pick-card">
-  <h2 data-i18n="replay">지난 판 다시 하기</h2>
+  <h2>Replay a level</h2>
   <div class="levels" id="levelGrid"></div>
-  <button class="secondary" id="pickBack" data-i18n="back">돌아가기</button>
+  <button class="secondary" id="pickBack">Back</button>
 </div></div>
-<button id="reload" data-i18n="reload">화면을 다시 불러오기</button>
-<script src="game-i18n.js?v=2"></script>
-<script src="messages.js?v=17"></script>
+<button id="reload">Reload screen</button>
+<script src="messages.js?v=18"></script>
 <script>
-const gameText = createGameI18n({
-  messages: blockPuzzleMessages,
-  fallback: 'ko',
-  storageKey: 'bp.language',
-  aliases: { zh: 'zh-Hans', 'zh-TW': 'zh-Hant', 'zh-HK': 'zh-Hant', 'zh-MO': 'zh-Hant' }
-});
 function displayLevelLabels(level) {
   for (const id of ['levelLabel', 'pauseSub', 'redoSub', 'clearSub']) {
     gameText.bind(document.getElementById(id), 'level', { level });
@@ -421,7 +392,7 @@ window.__SCREAM__="SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA/
 (async function(){
 
 /* =========================================================
-   블록 퍼즐 — game script
+   Block Puzzle Torture — game script
    ========================================================= */
 
 /* ---------- 0. helpers ---------- */
@@ -8166,8 +8137,8 @@ function pauseGame() {
   if (G.hold) { const h = G.hold; endDrag(h.lastX, h.lastY, true); }
   if (G.cut && G.cut.stroke) { G.cut.stroke = null; clearCutPreview(); clearTrail(); }
   syncBinMenu();
-  // Reuse the title control so the radio state and language bindings stay intact.
-  if (!$('#pauseDlg').contains(effectsSetting)) $('#pauseDlg .language-setting').before(effectsSetting);
+  // Reuse the title control so the radio state stays intact.
+  if (!$('#pauseDlg').contains(effectsSetting)) $('#pauseDlg .credit').before(effectsSetting);
   G.paused = true; $('#pauseDlg').classList.add('open'); SND.suspend();
 }
 function closeModals() { $('#pauseDlg').classList.remove('open'); $('#redoDlg').classList.remove('open'); $('#pickDlg').classList.remove('open'); }
@@ -8252,7 +8223,7 @@ function openRedo() {
 $('#redoBtn').addEventListener('click', () => { SND.unlock(); SND.ui(); openRedo(); });
 $('#redoYes').addEventListener('click', () => { SND.ui(); restartLevel(); });
 $('#redoNo').addEventListener('click', () => { resumeGame(); SND.ui(); });
-// 혐규오락실: leave in place from the title, open a new tab once a level is going so it is not lost
+// Arcade link: leave in place from the title, open a new tab once a level is going so it is not lost
 $('#arcadeFace').addEventListener('click', () => {
   const f = $('#arcadeFace');
   if (G.mode === 'title') { f.target = '_top'; f.removeAttribute('rel'); } else { f.target = '_blank'; f.rel = 'noopener'; }
