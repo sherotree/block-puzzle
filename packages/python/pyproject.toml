@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "block-puzzle-torture"
+version = "0.1.0"
+description = "Zero-dependency Python core for Block Puzzle Torture: polyomino geometry, exact-cover solver, seeded generator, compact codec, and headless state."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Sherotree" }]
+keywords = ["puzzle", "polyomino", "solver", "block-puzzle"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://www.blockpuzzletorture.store/"
+Repository = "https://github.com/sherotree/block-puzzle"
+"Live Demo" = "https://www.blockpuzzletorture.store/"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+block_puzzle_torture = ["py.typed", "puzzles.json"]

@@ -43,12 +43,11 @@ Opening the file directly (`file://`) also works for the main board. The bin sta
 
 Live Demo: https://www.blockpuzzletorture.store/
 
-The zero-dependency TypeScript core lives in [`packages/ts`](packages/ts). It extracts the game’s pure logic (geometry, exact-cover solver, seeded generator, compact codec, headless state) with no renderer and no runtime dependencies.
+The zero-dependency cores live under [`packages/`](packages). They extract the game’s pure logic (geometry, exact-cover solver, seeded generator, compact codec, headless state) with no renderer and no runtime dependencies.
 
-- npm: [`block-puzzle-torture`](https://www.npmjs.com/package/block-puzzle-torture)
-- JSR: [`@sherotree/block-puzzle-torture`](https://jsr.io/@sherotree/block-puzzle-torture)
-
-Python (`packages/python`, PyPI `block-puzzle-torture`) and Rust (`packages/rust`, crates.io `block-puzzle-torture`) ports are planned.
+- TypeScript [`packages/ts`](packages/ts) — npm [`block-puzzle-torture`](https://www.npmjs.com/package/block-puzzle-torture), JSR [`@sherotree/block-puzzle-torture`](https://jsr.io/@sherotree/block-puzzle-torture)
+- Python [`packages/python`](packages/python) — PyPI `block-puzzle-torture` (import `block_puzzle_torture`)
+- Rust [`packages/rust`](packages/rust) — crates.io `block-puzzle-torture` (Rust crate `block_puzzle_torture`)
 
 ```bash
 npm install block-puzzle-torture
@@ -58,7 +57,16 @@ npm install block-puzzle-torture
 deno add jsr:@sherotree/block-puzzle-torture
 ```
 
-See [`packages/ts/README.md`](packages/ts/README.md) for the API.
+```bash
+pip install block-puzzle-torture
+```
+
+```toml
+[dependencies]
+block-puzzle-torture = "0.1.0"
+```
+
+See [`packages/ts/README.md`](packages/ts/README.md), [`packages/python/README.md`](packages/python/README.md), and [`packages/rust/README.md`](packages/rust/README.md) for the APIs.
 
 ## Credits
 

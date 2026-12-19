@@ -1,0 +1,24 @@
+[package]
+name = "block-puzzle-torture"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+license = "MIT"
+description = "Zero-dependency Rust core for Block Puzzle Torture: polyomino geometry, exact-cover solver, seeded generator, compact codec, and headless state."
+readme = "README.md"
+homepage = "https://www.blockpuzzletorture.store/"
+repository = "https://github.com/sherotree/block-puzzle"
+keywords = ["puzzle", "polyomino", "solver", "exact-cover"]
+categories = ["algorithms", "game-development"]
+include = [
+    "src/**/*",
+    "LICENSE",
+    "README.md",
+    "Cargo.toml",
+]
+
+[lib]
+name = "block_puzzle_torture"
+path = "src/lib.rs"
+
+[dependencies]
