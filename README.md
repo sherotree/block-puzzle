@@ -70,6 +70,28 @@ block-puzzle-torture = "0.1.0"
 
 See [`packages/ts/README.md`](packages/ts/README.md), [`packages/python/README.md`](packages/python/README.md), and [`packages/rust/README.md`](packages/rust/README.md) for the APIs.
 
+## Agent Skill
+
+[![skills.sh](https://skills.sh/b/sherotree/block-puzzle)](https://skills.sh/sherotree/block-puzzle)
+
+Coding agents can load a skill that teaches the `block-puzzle-torture` APIs (TypeScript, Python, and Rust): generate solvable levels, run exact-cover solving and hints, cut pieces, serialize compact codes, and drive the headless `Game` state machine.
+
+Install every skill in this repository:
+
+```bash
+npx skills add sherotree/block-puzzle
+```
+
+Install only this skill:
+
+```bash
+npx skills add sherotree/block-puzzle --skill block-puzzle-torture
+```
+
+Skill page: [https://skills.sh/sherotree/block-puzzle/block-puzzle-torture](https://skills.sh/sherotree/block-puzzle/block-puzzle-torture)
+
+Source: [`skills/block-puzzle-torture/SKILL.md`](skills/block-puzzle-torture/SKILL.md)
+
 ## Chrome extension
 
 Load [`packages/chrome-extension`](packages/chrome-extension) unpacked in `chrome://extensions` (Developer mode). The toolbar icon opens the game in a full tab. See [`packages/chrome-extension/README.md`](packages/chrome-extension/README.md) to package a Chrome Web Store `.zip`.
