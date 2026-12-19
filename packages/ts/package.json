@@ -1,0 +1,71 @@
+{
+  "name": "block-puzzle-torture",
+  "version": "0.1.0",
+  "description": "Zero-dependency TypeScript core for Block Puzzle Torture: polyomino geometry, exact-cover solver, seeded generator, compact codec, and headless game state.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://www.blockpuzzletorture.store/",
+  "bugs": {
+    "url": "https://github.com/sherotree/block-puzzle/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sherotree/block-puzzle.git",
+    "directory": "packages/ts"
+  },
+  "author": "Sherotree",
+  "keywords": [
+    "block-puzzle",
+    "polyomino",
+    "exact-cover",
+    "puzzle",
+    "solver",
+    "generator"
+  ],
+  "sideEffects": false,
+  "main": "./dist/mod.js",
+  "types": "./dist/mod.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/mod.d.ts",
+      "import": "./dist/mod.js"
+    },
+    "./geometry": {
+      "types": "./dist/geometry.d.ts",
+      "import": "./dist/geometry.js"
+    },
+    "./solver": {
+      "types": "./dist/solver.d.ts",
+      "import": "./dist/solver.js"
+    },
+    "./generator": {
+      "types": "./dist/generator.d.ts",
+      "import": "./dist/generator.js"
+    },
+    "./codec": {
+      "types": "./dist/codec.d.ts",
+      "import": "./dist/codec.js"
+    },
+    "./state": {
+      "types": "./dist/state.d.ts",
+      "import": "./dist/state.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

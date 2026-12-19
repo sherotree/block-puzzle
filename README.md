@@ -1,5 +1,7 @@
 # Block Puzzle Torture
 
+Live Demo: https://www.blockpuzzletorture.store/
+
 **[Play Block Puzzle Torture online](https://www.blockpuzzletorture.store/)** — a free browser block puzzle game. No download, no account.
 
 Block Puzzle Torture is a 3D packing puzzle you play in the browser. Drag blocks onto the board, leave no gaps, cut pieces that will not fit, and throw the leftovers in the bin.
@@ -34,6 +36,27 @@ python3 -m http.server 8080
 Visit `http://localhost:8080/`.
 
 Opening the file directly (`file://`) also works for the main board. The bin stage is loaded from `bin.js` and is more reliable over HTTP.
+
+## Library
+
+Live Demo: https://www.blockpuzzletorture.store/
+
+The zero-dependency TypeScript core lives in [`packages/ts`](packages/ts). It extracts the game’s pure logic (geometry, exact-cover solver, seeded generator, compact codec, headless state) with no renderer and no runtime dependencies.
+
+- npm: [`block-puzzle-torture`](https://www.npmjs.com/package/block-puzzle-torture)
+- JSR: [`@sherotree/block-puzzle-torture`](https://jsr.io/@sherotree/block-puzzle-torture)
+
+Python (`packages/python`, PyPI `block-puzzle-torture`) and Rust (`packages/rust`, crates.io `block-puzzle-torture`) ports are planned.
+
+```bash
+npm install block-puzzle-torture
+```
+
+```bash
+deno add jsr:@sherotree/block-puzzle-torture
+```
+
+See [`packages/ts/README.md`](packages/ts/README.md) for the API.
 
 ## Credits
 

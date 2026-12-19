@@ -1,0 +1,20 @@
+{
+  "name": "@sherotree/block-puzzle-torture",
+  "version": "0.1.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/mod.ts",
+    "./geometry": "./src/geometry.ts",
+    "./solver": "./src/solver.ts",
+    "./generator": "./src/generator.ts",
+    "./codec": "./src/codec.ts",
+    "./state": "./src/state.ts"
+  },
+  "publish": {
+    "include": [
+      "LICENSE",
+      "README.md",
+      "src/**/*.ts"
+    ]
+  }
+}
