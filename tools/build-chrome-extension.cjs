@@ -348,7 +348,7 @@ function build() {
   const scripts = scriptTags(html);
   assert.equal(scripts.length, 7, 'unexpected number of <script> tags in index.html');
   assert.equal(scripts[0].src, null);
-  assert.equal(scripts[1].src, 'messages.js?v=18');
+  assert.equal(scripts[1].src, 'messages.js?v=19');
   assert.equal(scripts[2].src, null);
   assert.equal(scripts[3].id, 'bp-three');
   assert.equal(scripts[4].src, null);

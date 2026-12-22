@@ -41,8 +41,12 @@ function bindStaticUi() {
   gameText.bind(document.getElementById('nextBtn'), 'nextLevel');
   gameText.bind(document.getElementById('startBtn'), 'start');
   gameText.bind(document.getElementById('titleReplayBtn'), 'replay');
+  gameText.bind(document.querySelector('#modeSetting legend'), 'settings.mode');
+  var modeLabels = document.querySelectorAll('#modeSetting .effects-options b');
+  if (modeLabels[0]) modeLabels[0].textContent = GAME_TEXT['settings.original'];
+  if (modeLabels[1]) modeLabels[1].textContent = GAME_TEXT['settings.friendly'];
   gameText.bind(document.querySelector('#effectsSetting legend'), 'settings.effects');
-  var labels = document.querySelectorAll('.effects-options b');
+  var labels = document.querySelectorAll('#effectsSetting .effects-options b');
   if (labels[0]) labels[0].textContent = GAME_TEXT['settings.classic'];
   if (labels[1]) labels[1].textContent = GAME_TEXT['settings.current'];
   gameText.bind(document.querySelector('#pickDlg h2'), 'replay');

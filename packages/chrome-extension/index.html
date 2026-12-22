@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Block Puzzle Torture</title>
-<meta name="description" content="Play Block Puzzle Torture, a free browser block puzzle game. Fill the board with no gaps, cut blocks to fit, and throw the extras in the bin.">
+<meta name="description" content="Play Block Puzzle Torture, a free browser block puzzle game. Fill the board with no gaps, cut blocks to fit, and clear the extras. Friendly mode has no blood.">
 <link rel="canonical" href="https://www.blockpuzzletorture.store/">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=1">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
@@ -49,6 +49,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;
 .logo{width:30px;height:30px;flex:none;filter:drop-shadow(0 2px 2px #c0704a40)}
 .bin-logo,body.inBin .block-logo{display:none}
 body.inBin .bin-logo{display:block}
+body.friendly.inBin .block-logo{display:block}
+body.friendly.inBin .bin-logo{display:none}
 h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
 #levelLabel{position:absolute;left:50%;transform:translateX(-50%);font-weight:800;font-size:17px;
   background:#fff;border:2px solid #ffd7a8;color:#a2512f;border-radius:999px;padding:4px 14px;
@@ -321,6 +323,13 @@ nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;c
   <h2 class="title-name">Block Puzzle Torture</h2>
   <button class="primary" id="startBtn">Start</button>
   <button class="secondary" id="titleReplayBtn" hidden>Replay a level</button>
+  <fieldset class="effects-setting" id="modeSetting">
+    <legend>Play mode</legend>
+    <div class="effects-options">
+      <label><input type="radio" name="playMode" value="original" checked><span><b>Original</b></span></label>
+      <label><input type="radio" name="playMode" value="friendly"><span><b>Friendly</b></span></label>
+    </div>
+  </fieldset>
   <fieldset class="effects-setting" id="effectsSetting">
     <legend>Visual style</legend>
     <div class="effects-options">
@@ -339,7 +348,7 @@ nav button.nudge{animation:nudge .9s ease-in-out infinite;border-color:#ff8a5c;c
   <button class="secondary" id="pickBack">Back</button>
 </div></div>
 <button id="reload">Reload screen</button>
-<script src="messages.js?v=18"></script>
+<script src="messages.js?v=19"></script>
 <script src="display-labels.js"></script>
 <script src="three.js"></script>
 <script src="puzzles.js"></script>

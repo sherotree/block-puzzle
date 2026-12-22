@@ -117,6 +117,10 @@ function createBinStage(engine) {
     updatePuddles,
     updateTween
   } = engine;
+  const friendly = !!engine.friendly;
+  function saveKey(key) {
+    return friendly ? key.replace(/^bp\./, 'bp.friendly.') : key;
+  }
 
   // the bin rounds, worked out ahead of time: one a line (decoded below)
   const BIN_ROUNDS_RAW = `
@@ -1407,7 +1411,7 @@ function createBinStage(engine) {
   }
   function saveTiles() {
     try {
-      __bpStore.setItem('bp.tiles', JSON.stringify({
+      __bpStore.setItem(saveKey('bp.tiles'), JSON.stringify({
         v: 1,
         list: TILES.list
       }));
@@ -1422,6 +1426,7 @@ function createBinStage(engine) {
 
   /* ---------- 19e. inside the bin: the set ---------- */
   const STAGE_BG = new THREE.Color('#dfe6e9'),
+    FRIENDLY_STAGE_BG = new THREE.Color('#f4e4c8'),
     STAGE_SUN = V3(-2.5, 20, 5),
     SUN_POS = sun.position.clone();
   const BSTAGE = {
@@ -1789,6 +1794,7 @@ function createBinStage(engine) {
       }));
       s.renderOrder = 8;
       s.scale.setScalar(0.3);
+      s.visible = !friendly;
       set.add(s);
       BSTAGE.flies.push({
         s,
@@ -1834,8 +1840,27 @@ function createBinStage(engine) {
       R: Math.max(5.4, R + 2.0)
     };
   }
+  function dressFriendlyStage() {
+    if (!friendly || !BSTAGE.set || BSTAGE.friendlyDressed) return;
+    BSTAGE.friendlyDressed = true;
+    const floorMat = BSTAGE.floor.material;
+    floorMat.map = null;
+    floorMat.color.setHex(0xf3c98a);
+    floorMat.roughness = 0.72;
+    floorMat.metalness = 0;
+    floorMat.needsUpdate = true;
+    const wallMat = BSTAGE.wall.material;
+    wallMat.map = null;
+    wallMat.color.setHex(0x8fd4cc);
+    wallMat.vertexColors = false;
+    wallMat.metalness = 0.04;
+    wallMat.roughness = 0.58;
+    wallMat.needsUpdate = true;
+    if (BSTAGE.rim) BSTAGE.rim.visible = false;
+  }
   function fitBinStageSet() {
     if (!BSTAGE.set) buildBinStageSet();
+    dressFriendlyStage();
     refreshWaitingArea();
     const {
       cx,
@@ -1855,7 +1880,7 @@ function createBinStage(engine) {
     BSTAGE.floor.position.set(cx, -0.01, cz);
     BSTAGE.floor.scale.set(R * 1.8, 1, R * 1.8);
     BSTAGE.sludgeTex.repeat.set(R * 1.8 / 1.6, R * 1.8 / 1.6); // past the open near side, the muck goes on
-    BSTAGE.wall.material.map.repeat.set(Math.max(4, Math.round(TAU * R / 6)), 1);
+    if (BSTAGE.wall.material.map) BSTAGE.wall.material.map.repeat.set(Math.max(4, Math.round(TAU * R / 6)), 1);
     BSTAGE.glow.position.set(cx, H * 0.97, cz);
     BSTAGE.glow.scale.setScalar(R * 2.6);
   }
@@ -2103,6 +2128,7 @@ function createBinStage(engine) {
   // the dead: piled against the wall all the way round
   function fillBinStageHeap(R) {
     clearBinStageHeap();
+    if (friendly) return;
     const cx = BSTAGE.c.x,
       cz = BSTAGE.c.z,
       Rr = BSTAGE.R,
@@ -2195,6 +2221,14 @@ function createBinStage(engine) {
     BSTAGE.mounds.length = 0;
   }
   function updateBinStageAmbience(dt) {
+    if (friendly) {
+      for (const f of BSTAGE.flies) f.s.visible = false;
+      if (BSTAGE.buzz) {
+        BSTAGE.buzz = 0;
+        SND.buzz && SND.buzz(false);
+      }
+      return;
+    }
     if (!BSTAGE.set || !BSTAGE.set.visible) {
       if (BSTAGE.buzz) {
         BSTAGE.buzz = 0;
@@ -2253,8 +2287,9 @@ function createBinStage(engine) {
       SOC.glowK = 0;
       if (BSTAGE.glow) BSTAGE.glow.material.opacity = 0;
     }
-    renderer.setClearColor(on ? HORIZON : STAGE_BG, 1);
-    scene.fog.color.copy(on ? HORIZON : STAGE_BG);
+    const stageBg = friendly ? FRIENDLY_STAGE_BG : STAGE_BG;
+    renderer.setClearColor(on ? HORIZON : stageBg, 1);
+    scene.fog.color.copy(on ? HORIZON : stageBg);
     sun.position.copy(on ? SUN_POS : STAGE_SUN);
     SND.inside && SND.inside(!on);
   }
@@ -2706,6 +2741,7 @@ function createBinStage(engine) {
   }
   // the ones living here: those already here keep their places (moving out of the way of a bigger mould), the rest made up
   function socPopulate(T) {
+    if (friendly) return;
     const r = rngFrom(hash32(T * 3 + 11) ^ (Date.now() / 1000 | 0)),
       want = clamp(Math.round(BSTAGE.R * 1.5), 8, 12),
       homes = [],
@@ -2801,6 +2837,7 @@ function createBinStage(engine) {
     return SOC.fallen.some(p => p.recentDiscard && Math.hypot(p.wp.x - x, p.wp.z - z) < bodyRad(p, p.sc) + rad);
   }
   function socScatterDiscards() {
+    if (friendly) return;
     const last = BINS.items.reduce((a, it) => it.p ? Math.max(a, it.ld) : a, -1);
     if (last < 0 || SOC.fallen.length) return;
     const V = stageView(),
@@ -3482,7 +3519,7 @@ function createBinStage(engine) {
       SOC.walkAt = G.time + rand(42, 68);
       passBy();
     }
-    if (playing) {
+    if (playing && !friendly) {
       SOC.fallT -= dt;
       if (SOC.fallT <= 0) socFall();
     }
@@ -3513,7 +3550,7 @@ function createBinStage(engine) {
     }
     // the muck breathing: a bubble comes up, swells, bursts
     SOC.blubT -= dt;
-    if (SOC.blubT <= 0 && R.phase !== 'pour') {
+    if (!friendly && SOC.blubT <= 0 && R.phase !== 'pour') {
       SOC.blubT = rand(4, 9);
       const r = Math.random,
         c = BSTAGE.c;
@@ -3554,7 +3591,7 @@ function createBinStage(engine) {
       b.m.scale.set(s, s * 0.8, s);
     }
     SOC.creakT -= dt;
-    if (SOC.creakT <= 0 && R.phase !== 'pour') {
+    if (!friendly && SOC.creakT <= 0 && R.phase !== 'pour') {
       SOC.creakT = rand(16, 34);
       SND.binCreak && SND.binCreak();
     }
@@ -5317,6 +5354,7 @@ function createBinStage(engine) {
     visited: !!(readRecord('bp.bin.visited') || readRecord('bp.bin.cutKnown')),
     seen: !!readRecord('bp.bin.filmSeen')
   };
+  if (friendly) for (const f of BSTAGE.flies) f.s.visible = false;
   function stageWhole(r) {
     const p = newPiece({
       cells: r.cells,
@@ -5416,10 +5454,12 @@ function createBinStage(engine) {
       p.block = p.id;
       p.body = i;
       p.state = 'rack';
-      p.mood = p.isPart && p.hasFace ? 'hurt' : 'gloom';
+      p.mood = friendly ? 'hope' : p.isPart && p.hasFace ? 'hurt' : 'gloom';
       p.sc = 0.5;
-      wearBinBlock(p);
-      dullEyes(p, true);
+      if (!friendly) {
+        wearBinBlock(p);
+        dullEyes(p, true);
+      }
       return p;
     });
     G.rackOrder = G.pieces.slice();
@@ -5838,7 +5878,7 @@ function createBinStage(engine) {
     b.id = 'binAsk';
     b.type = 'button';
     const label = document.createElement('span');
-    gameText.bind(label, 'bin.enter');
+    gameText.bind(label, friendly ? 'train.enter' : 'bin.enter');
     b.appendChild(label);
     b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.6" fill="#a8360b"/><path d="M12 5.8v11.8m-5-5 5 5 5-5" fill="none" stroke="#fff9df" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     b.addEventListener('pointerdown', e => e.stopPropagation());
@@ -6052,7 +6092,7 @@ function createBinStage(engine) {
     if (!BINW.visited) {
       BINW.visited = true;
       try {
-        __bpStore.setItem('bp.bin.visited', '1');
+        __bpStore.setItem(saveKey('bp.bin.visited'), '1');
       } catch (e) {}
     }
     showOutside(false);
@@ -6112,6 +6152,35 @@ function createBinStage(engine) {
   function rescueWin() {
     const R = G.rescue;
     if ((R === null || R === void 0 ? void 0 : R.phase) !== 'play') return;
+    if (friendly) {
+      R.phase = 'ride';
+      R.t = 0;
+      G.mode = 'rescue';
+      G.modeT = 0;
+      document.body.classList.add('cinema');
+      hideGuide();
+      G.selected = null;
+      if (G.cut) {
+        clearCutPreview();
+        G.cut = null;
+      }
+      for (const p of G.pieces) if (p.pos && p.m && p.hasFace) {
+        setMood(p, 'beam');
+        p.cheerUntil = G.time + 2;
+      }
+      R.rec = glazeRecord(R);
+      TILES.list.push(R.rec);
+      saveTiles();
+      markSeen();
+      SND.chime && SND.chime();
+      SND.whistle && SND.whistle();
+      dustBurst(V3(0, BOARD.surf + 0.4, 0), 16, 0.8);
+      say('');
+      controls();
+      cutUI();
+      updateCount();
+      return;
+    }
     R.phase = 'pour';
     R.t = 0;
     R.pourEnd = 0;
@@ -6845,7 +6914,7 @@ function createBinStage(engine) {
   function markSeen() {
     BINW.seen = true;
     try {
-      __bpStore.setItem('bp.bin.filmSeen', '1');
+      __bpStore.setItem(saveKey('bp.bin.filmSeen'), '1');
     } catch (e) {}
   }
 
@@ -6932,18 +7001,31 @@ function createBinStage(engine) {
     R.t += dt;
     const ph = R.phase;
     if (ph === 'approach') {
-      if (R.t > 0.25) G.peekLid = true;
-      if (R.t > 1.6 && BIN.open > 0.85) {
-        R.phase = 'dive';
-        R.t = 0;
-        const top = binTopW(),
-          b = BIN.root.position;
-        camMove({
-          pos: top.clone().add(V3(0, 0.3, 0.1)),
-          target: V3(b.x, BIN.floorY * BIN.scale, b.z),
-          fov: 72
-        }, 0.85, easeIn);
-        SND.dive && SND.dive();
+      if (friendly) {
+        if (R.t > 0.15 && !R.faded) {
+          R.faded = true;
+          fadeTo(1, '#f4e4c8', 0.28);
+        }
+        if (R.t > 0.5) {
+          R.phase = 'fall';
+          R.t = 0;
+          R.walked = false;
+          enterBinStage(R);
+        }
+      } else {
+        if (R.t > 0.25) G.peekLid = true;
+        if (R.t > 1.6 && BIN.open > 0.85) {
+          R.phase = 'dive';
+          R.t = 0;
+          const top = binTopW(),
+            b = BIN.root.position;
+          camMove({
+            pos: top.clone().add(V3(0, 0.3, 0.1)),
+            target: V3(b.x, BIN.floorY * BIN.scale, b.z),
+            fov: 72
+          }, 0.85, easeIn);
+          SND.dive && SND.dive();
+        }
       }
     } else if (ph === 'dive') {
       if (R.t > 0.5 && !R.faded) {
@@ -6983,6 +7065,19 @@ function createBinStage(engine) {
         say();
         controls();
         cutUI();
+      }
+    } else if (ph === 'ride') {
+      if (R.t > 1.45) {
+        document.body.classList.remove('cinema');
+        nextRound(R);
+        showOutside(false);
+        setCam(stageCamHigh());
+        camMove(G.camGame, 1.2, smoother);
+        fadeTo(0, null, 0.3);
+        R.phase = 'fall';
+        R.t = 0;
+        R.walked = false;
+        R.quick = true;
       }
     } else if (ph === 'pour') {
       updatePour(R, dt);

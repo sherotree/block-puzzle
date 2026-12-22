@@ -12,6 +12,26 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
      Block Puzzle Torture — game script
      ========================================================= */
 
+  let friendlyMode = false;
+  try {
+    friendlyMode = __bpStore.getItem('bp.playMode') === 'friendly';
+  } catch (e) {}
+  function saveKey(key) {
+    return friendlyMode ? key.replace(/^bp\./, 'bp.friendly.') : key;
+  }
+  if (friendlyMode) {
+    document.body.classList.add('friendly');
+    const swap = {
+      'hint.dragToBin': 'hint.dragToTrain',
+      'hint.discard': 'hint.boardTrain',
+      'bin.enter': 'train.enter',
+      'bin.down': 'train.down',
+      'bin.name': 'train.name',
+      'binLevel': 'trainLevel'
+    };
+    for (const [from, to] of Object.entries(swap)) if (GAME_TEXT[to]) GAME_TEXT[from] = GAME_TEXT[to];
+  }
+
   /* ---------- 0. helpers ---------- */
   const $ = s => document.querySelector(s);
   const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
@@ -1487,6 +1507,121 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     const col = state === 'ready' ? 0x35e07a : state === 'locked' ? 0xff4d3a : 0x3b4146;
     BIN.ledMat.color.setHex(col);
   }
+
+  /* ---------- 4b. friendly train ---------- */
+  const TRAIN = {
+    root: null,
+    wagon: null,
+    seats: null,
+    deckY: 0.82,
+    stackKey: ''
+  };
+  function trainMat(color, rough = 0.45) {
+    return new THREE.MeshStandardMaterial({
+      color,
+      roughness: rough,
+      metalness: 0.04
+    });
+  }
+  function buildFriendlyTrain() {
+    if (!friendlyMode || TRAIN.root) return;
+    for (const child of BIN.body.children) child.visible = false;
+    for (const child of BIN.root.children) if (child !== BIN.body) child.visible = false;
+    const train = new THREE.Group();
+    const wagon = new THREE.Group();
+    const engine = new THREE.Group();
+    const seats = new THREE.Group();
+    wagon.add(seats);
+    const wood = trainMat(0xc9843a, 0.62);
+    const teal = trainMat(0x1aa89a, 0.4);
+    const cream = trainMat(0xffe7a8, 0.5);
+    const coral = trainMat(0xe24b3c, 0.42);
+    const gold = trainMat(0xf0b429, 0.38);
+    function box(parent, mat, x, y, z, w, h, d) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      parent.add(m);
+      return m;
+    }
+    function wheel(parent, x, z, r) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.12, 18), coral);
+      m.rotation.z = Math.PI / 2;
+      m.position.set(x, r, z);
+      parent.add(m);
+    }
+    box(wagon, wood, 0, 0.28, 0, 2.7, 0.22, 1.55);
+    box(wagon, teal, 0, 0.52, 0, 2.85, 0.28, 1.68);
+    const deck = box(wagon, cream, 0, TRAIN.deckY, 0, 2.55, 0.08, 1.42);
+    deck.name = 'train-deck';
+    for (const side of [-1, 1]) {
+      box(wagon, teal, 0, 0.98, side * 0.78, 2.7, 0.28, 0.1);
+      wheel(wagon, -0.85, side * 0.82, 0.28);
+      wheel(wagon, 0.85, side * 0.82, 0.28);
+    }
+    box(engine, coral, 0, 0.42, 0, 1.7, 0.28, 1.35);
+    box(engine, teal, 0.15, 0.85, 0, 1.85, 0.7, 1.28);
+    box(engine, teal, -0.45, 1.45, 0, 0.95, 0.7, 1.05);
+    box(engine, coral, -0.45, 1.88, 0, 1.1, 0.16, 1.15);
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.42, 16), gold);
+    stack.position.set(0.45, 1.42, 0);
+    engine.add(stack);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.55), new THREE.MeshBasicMaterial({
+      color: 0xfff6e4
+    }));
+    face.position.set(-0.45, 1.48, 0.54);
+    engine.add(face);
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), trainMat(0x2a211b));
+    const eyeR = eyeL.clone();
+    eyeL.position.set(-0.58, 1.52, 0.56);
+    eyeR.position.set(-0.32, 1.52, 0.56);
+    engine.add(eyeL, eyeR);
+    wheel(engine, -0.45, 0.72, 0.34);
+    wheel(engine, 0.4, 0.72, 0.28);
+    wheel(engine, -0.45, -0.72, 0.34);
+    wheel(engine, 0.4, -0.72, 0.28);
+    wagon.position.set(-1.35, 0, 0);
+    engine.position.set(1.15, 0, 0);
+    train.add(wagon, engine);
+    train.rotation.y = 0.35;
+    train.scale.setScalar(0.5);
+    BIN.body.add(train);
+    TRAIN.root = train;
+    TRAIN.wagon = wagon;
+    TRAIN.seats = seats;
+    const shadow = blobMesh(4.6, 2.6, 0.42);
+    shadow.position.set(0.1, 0.004, 0.2);
+    BIN.root.add(shadow);
+  }
+  function syncTrainStack() {
+    if (!TRAIN.seats) return;
+    const key = BINS.items.map(it => it.p.uid).join(',');
+    if (key === TRAIN.stackKey) return;
+    TRAIN.stackKey = key;
+    while (TRAIN.seats.children.length) {
+      const m = TRAIN.seats.children.pop();
+      TRAIN.seats.remove(m);
+    }
+    let top = TRAIN.deckY + 0.08;
+    BINS.items.forEach((it, i) => {
+      const p = it.p;
+      if (!p.m) return;
+      const mini = new THREE.Mesh(p.m.slab.geometry, Array.isArray(p.m.slab.material) ? p.m.slab.material[0] : p.m.slab.material);
+      const scale = Math.min(0.55, 2.1 / Math.max(p.w, p.h));
+      const side = i % 2 ? 1 : -1;
+      mini.scale.set(scale, 0.7, scale);
+      mini.rotation.y = side * 0.18;
+      mini.position.set(side * 0.22, top, (i % 3 - 1) * 0.1);
+      if (p.m.face) {
+        const smile = new THREE.Mesh(FACE_GEO, faceMat('cheer', false));
+        smile.position.set(p.face.cx, TOP + 0.01, p.face.cz);
+        smile.scale.setScalar(p.face.w);
+        mini.add(smile);
+      }
+      TRAIN.seats.add(mini);
+      top += p.cells.length === 1 ? 0.28 : 0.36;
+    });
+  }
+  buildFriendlyTrain();
 
   /* ---------- 5. block characters ---------- */
   const PALETTE = ['#ff5a48', '#ff9a2e', '#ffcd30', '#a2d83a', '#3fc868', '#1dbfae', '#36b2f2', '#4a78ff', '#7c66f2', '#bb68f0', '#ff5cad', '#d9365f'];
@@ -4902,6 +5037,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     st.mesh.material.opacity = stainOpacity(st);
   }
   function addStain(x, z, y, ci, r) {
+    if (friendlyMode) return;
     for (const st of STAIN.list) if (st.ci === ci && Math.abs(st.y - y) < 0.05 && Math.hypot(st.x - x, st.z - z) < (st.r + r) * 0.85) {
       st.r = Math.min(st.max, Math.sqrt(st.r * st.r + r * r * 0.35));
       st.ld = G.clock;
@@ -4939,16 +5075,17 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   }
   function saveStains() {
     try {
-      __bpStore.setItem('bp.stains', JSON.stringify({
+      __bpStore.setItem(saveKey('bp.stains'), JSON.stringify({
         v: 1,
         s: STAIN.list.map(st => [+st.x.toFixed(3), +st.z.toFixed(3), +st.y.toFixed(3), st.ci, +st.r.toFixed(3), +st.rot.toFixed(2), +st.sq.toFixed(2), st.v, st.ld])
       }));
     } catch (e) {}
   }
   function loadStains() {
+    if (friendlyMode) return;
     let d = null;
     try {
-      d = JSON.parse(__bpStore.getItem('bp.stains') || 'null');
+      d = JSON.parse(__bpStore.getItem(saveKey('bp.stains')) || 'null');
     } catch (e) {
       d = null;
     }
@@ -4972,6 +5109,10 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     }
   }
   function juiceBurst(pos, ci, n, power = 1, size = 0.08) {
+    if (friendlyMode) {
+      sparkBurst(pos, Math.min(10, n), 0.35, 0.28);
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const a = rand(0, TAU),
         sp = rand(0.6, 2.4) * power;
@@ -5284,6 +5425,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     return false;
   }
   function updateDrips(p, dt) {
+    if (friendlyMode) return;
     updateSpurts(p, dt);
     if (!classicFx && p.drips && (p.state === 'board' || p.state === 'rack') && G.time > (p.oozeAgain || 0) && G.time - p.cutAt < 20) {
       p.oozeAgain = G.time + 1.85;
@@ -5476,7 +5618,27 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   const _v = V3(),
     _q = new THREE.Quaternion(),
     _e = new THREE.Euler();
+  const FRIENDLY_MOOD = {
+    pain: 'hope',
+    agony: 'startle',
+    hurt: 'hope',
+    sad: 'watch',
+    scared: 'startle',
+    shock: 'startle',
+    doomed: 'watch',
+    dead: 'sleep',
+    faint: 'sleep',
+    rolled: 'hope',
+    gloom: 'hope',
+    weak: 'hope',
+    beg: 'hope',
+    clouded: 'hope',
+    bitter: 'proud',
+    strain: 'hope',
+    fall: 'startle'
+  };
   function setMood(p, mood, dur = 0) {
+    if (friendlyMode) mood = FRIENDLY_MOOD[mood] || mood;
     if (dur > 0) {
       p.tmpMood = mood;
       p.tmpUntil = G.time + dur;
@@ -6579,6 +6741,9 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
               armMode = 'rest';
               legMode = 'idle';
               rx = -0.08;
+            } else if (friendlyMode) {
+              armMode = 'rest';
+              legMode = 'idle';
             } else {
               sy = 0.86 + Math.sin(t * 1.6 + p.seed) * 0.015;
               sxz = 1.05;
@@ -6934,6 +7099,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     return Math.sin(p.twA * 18) * p.twA;
   }
   function baseRackMood(p) {
+    if (friendlyMode) return 'hope';
     if (p && p.doomed) return 'doomed';
     if (G.rescue) return p && p.isPart ? 'hurt' : 'gloom';
     if (p && p.isPart) return 'hurt';
@@ -6960,7 +7126,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   }
   let doomSig = '';
   function updateDoom() {
-    if (G.mode !== 'play') {
+    if (friendlyMode || G.mode !== 'play') {
       doomSig = '';
       return;
     }
@@ -7301,7 +7467,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   }
   function tapPiece(p, h) {
     if (G.mode !== 'play') {
-      if (G.mode === 'dispose') say('hint.dragToBin');
+      if (G.mode === 'dispose') say(friendlyMode ? 'hint.dragToTrain' : 'hint.dragToBin');
       return;
     }
     if (h.wasSelected) {
@@ -7424,6 +7590,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     });
   }
   function boardMood(p) {
+    if (friendlyMode) return p.beam ? 'beam' : 'proud';
     if (G.rescue) return p.beam ? 'beam' : p.isPart ? 'hurt' : 'gloom';
     return p.isPart ? 'bitter' : 'proud';
   }
@@ -8414,6 +8581,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     if (!G.rescue) saveSmears();
   }
   function wetContact(F, i, pressure) {
+    if (friendlyMode) return;
     if (!F.wet || F.wet.i !== i) {
       const cv = SMEAR.under,
         c = cv.getContext('2d');
@@ -8651,16 +8819,17 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   }
   function saveSmears() {
     try {
-      __bpStore.setItem('bp.sci', JSON.stringify({
+      __bpStore.setItem(saveKey('bp.sci'), JSON.stringify({
         v: 1,
         s: SMEAR.list.map(m => [m.ci, m.s, m.ld])
       }));
     } catch (e) {}
   }
   function loadSmears() {
+    if (friendlyMode) return;
     let d = null;
     try {
-      d = JSON.parse(__bpStore.getItem('bp.sci') || 'null');
+      d = JSON.parse(__bpStore.getItem(saveKey('bp.sci')) || 'null');
     } catch (e) {
       d = null;
     }
@@ -9281,6 +9450,18 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       fov: g.fov
     };
   }
+  function toyCutFace(q) {
+    if (!q.m || !Array.isArray(q.m.slab.material)) return;
+    const mats = q.m.slab.material,
+      col = new THREE.Color(PALETTE[q.color]);
+    const inside = mats[1].clone();
+    inside.color.copy(col);
+    inside.map = GRAIN;
+    inside.roughness = 0.5;
+    const lip = mats[1].clone();
+    lip.color.copy(col).multiplyScalar(0.94);
+    q.m.slab.material = [mats[0], mats[1], inside, lip];
+  }
   function performCut(p, seam) {
     const F = G.cut.fx,
       SP = F.split && !F.split.done ? F.split : null;
@@ -9304,8 +9485,8 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         block: p.block,
         isPart: true,
         canCut: false,
-        hasFace: !!(faces[i] && faces[i].feats),
-        faceSpec: faces[i] || null,
+        hasFace: friendlyMode ? true : !!(faces[i] && faces[i].feats),
+        faceSpec: friendlyMode ? null : faces[i] || null,
         faceMain: i === faces.main,
         side: pt.side,
         x0: pt.x0,
@@ -9320,8 +9501,8 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           texSeed: p.texSeed
         },
         cutAt: G.time,
-        drips: sl[i].drips,
-        spurts: sl[i].spurts,
+        drips: friendlyMode ? null : sl[i].drips,
+        spurts: friendlyMode ? [] : sl[i].spurts,
         texSeed: p.texSeed,
         seed: p.seed + i * 1.7
       });
@@ -9331,8 +9512,10 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         rest: SP ? SP.halves[i].rest : null
       });
       if (SP) tornRide(q, SP, SP.halves[i]);
-      if (sl[i].spurts.length) addStubs(q, sl[i].spurts.slice(0, 2));
-      if (SP) splitGive(F, i, q);else tornRim(q, pt, p, seam.axis, seam.k, sl[i].loops, F.style);
+      if (friendlyMode) toyCutFace(q);else {
+        if (sl[i].spurts.length) addStubs(q, sl[i].spurts.slice(0, 2));
+        if (SP) splitGive(F, i, q);else tornRim(q, pt, p, seam.axis, seam.k, sl[i].loops, F.style);
+      }
       q.sc = sc;
       q.heading = 0;
       const ox = (pt.x0 + pt.w / 2 - p.w / 2) * sc,
@@ -9443,7 +9626,39 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     for (const it of BINS.items) if (binAge(it) <= 3) n++;
     return n;
   }
+  function trainDeckWorld() {
+    if (!TRAIN.wagon) return BIN.root.position.clone().setY(1.2);
+    TRAIN.wagon.updateWorldMatrix(true, false);
+    return TRAIN.wagon.localToWorld(V3(0, TRAIN.deckY + 0.08, 0));
+  }
+  function hideTrainCargo() {
+    if (!friendlyMode) return;
+    BIN.pile.visible = false;
+    for (const it of BINS.items) if (it.p && it.p.m) {
+      it.p.m.root.visible = false;
+      if (it.p.m.shadow) it.p.m.shadow.visible = false;
+    }
+    syncTrainStack();
+  }
+  function updateFriendlyBin() {
+    const entering = typeof BINW !== 'undefined' && BINW && (BINW.entering || BINW.exiting);
+    if (G.mode === 'cleared' && !G.dropping) BIN.open = G.modeT > 0.35 ? 0 : 1;else if (G.mode === 'dispose' || G.dropping || G.restartSweep || G.peekLid || entering) BIN.open = 1;else BIN.open = 0;
+    BIN.openV = 0;
+    BIN.lidPivot.rotation.x = 0;
+    BIN.body.rotation.x = 0;
+    BIN.body.rotation.z = 0;
+    BIN.body.scale.set(1, 1, 1);
+    hideTrainCargo();
+  }
   function updateBin(dt) {
+    if (BIN.tgt) {
+      BIN.root.position.x = lerp(BIN.root.position.x, BIN.tgt.x, clamp(dt * 5));
+      BIN.root.position.z = lerp(BIN.root.position.z, BIN.tgt.z, clamp(dt * 5));
+    }
+    if (friendlyMode) {
+      updateFriendlyBin();
+      return;
+    }
     const h = G.hold;
     if (BIN.tgt) {
       BIN.root.position.x = lerp(BIN.root.position.x, BIN.tgt.x, clamp(dt * 5));
@@ -9661,7 +9876,78 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       y
     };
   }
+  function startTrainDrop(p) {
+    const k = 0.22;
+    const pose = {
+      x: -1.35,
+      z: 0,
+      q: new THREE.Quaternion()
+    };
+    const pts = pieceSamples(p, k, pose.q);
+    const y = TRAIN.deckY;
+    remembers(p);
+    p.state = 'drop';
+    p.pos = null;
+    setMood(p, 'hope');
+    p.look = null;
+    G.dropping = p;
+    G.selected = null;
+    hideGuide();
+    controls();
+    const root = p.m.root;
+    root.updateMatrixWorld(true);
+    const fromQ = root.getWorldQuaternion(new THREE.Quaternion());
+    const deck = trainDeckWorld();
+    const finalPos = deck.clone();
+    finalPos.y += Math.min(1.1, BINS.items.length * 0.12);
+    const from = root.position.clone();
+    const above = V3(finalPos.x, Math.max(finalPos.y + 0.85, from.y), finalPos.z);
+    p.drop = {
+      t: 0,
+      phase: 0,
+      from,
+      fromQ,
+      above,
+      finalPos,
+      finalQ: fromQ.clone(),
+      pose,
+      y,
+      k,
+      pts,
+      dur0: 0.22,
+      hop: 0.28
+    };
+    if (G.pieces.every(q => q === p || q.pos || q.discarded || q.state === 'gone')) {
+      const drop = p.drop,
+        picture = finishedLayer(),
+        bin = binSnapshot();
+      bin.items.push(binRecord({
+        p,
+        k,
+        pose,
+        ld: G.clock
+      }));
+      bin.clearClock = G.clock;
+      drop.picture = picture;
+      drop.checkpoint = {
+        clock: G.clock,
+        frontier: Math.max(G.frontier, G.level + 1),
+        tower: towerRecord(picture),
+        bin
+      };
+      drop.saving = persistClear(drop.checkpoint).then(saved => {
+        picture.saved = saved;
+        drop.saving = null;
+      });
+    }
+    p.m.shadow.visible = false;
+    SND.whoosh && SND.whoosh();
+  }
   function startDrop(p) {
+    if (friendlyMode) {
+      startTrainDrop(p);
+      return;
+    }
     const k = p.sc / BIN.scale * BIN_SHRINK;
     const {
       pose,
@@ -9777,6 +10063,9 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     BINS.items.push(it);
     binLook(it);
   }
+  function trainBoardSound(last) {
+    if (last) SND.whistle && SND.whistle();else SND.trainNote && SND.trainNote(BINS.items.length);
+  }
   function landInBin(p) {
     const drop = p.drop;
     if (p !== G.dropping || !drop || drop.saving) return;
@@ -9784,6 +10073,10 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     storeBinPiece(p, drop);
     G.dropping = null;
     G.discarded++;
+    if (friendlyMode) {
+      hideTrainCargo();
+      if (p.m) p.m.root.visible = false;
+    }
     if (drop.picture) {
       G.mode = 'cleared';
       G.modeT = 0;
@@ -9794,9 +10087,11 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       say('');
     }
     saveBin();
-    binKick(0.035);
-    SND.thud && SND.thud();
-    if (p.hasFace) setTimeout(() => SND.whimper && SND.whimper(p, 1), 180);
+    if (friendlyMode) trainBoardSound(G.mode === 'cleared' || !G.pieces.some(q => !q.pos && !q.discarded && q.state !== 'gone' && q !== p));else {
+      binKick(0.035);
+      SND.thud && SND.thud();
+      if (p.hasFace) setTimeout(() => SND.whimper && SND.whimper(p, 1), 180);
+    }
     for (const q of G.pieces) if (q.state === 'rack') {
       q.flinch = G.time;
     }
@@ -9957,7 +10252,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   }
   function saveBin() {
     try {
-      __bpStore.setItem('bp.bin', JSON.stringify(binSnapshot()));
+      __bpStore.setItem(saveKey('bp.bin'), JSON.stringify(binSnapshot()));
     } catch (e) {}
   }
   function binPieceFrom(r) {
@@ -9985,7 +10280,9 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         w: pt.w,
         h: pt.h,
         color: r.color
-      }, recFaceOpts(r, parts)), {}, {
+      }, friendlyMode ? {
+        hasFace: true
+      } : recFaceOpts(r, parts)), {}, {
         isPart: true,
         side: pt.side,
         x0: pt.x0,
@@ -10004,7 +10301,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         geo: sl[r.idx].geo,
         topTex
       });
-      tornRim(p, pt, src, r.axis, r.ck, sl[r.idx].loops, 'old');
+      if (friendlyMode) toyCutFace(p);else tornRim(p, pt, src, r.axis, r.ck, sl[r.idx].loops, 'old');
       sl.forEach((s, i) => {
         if (i !== r.idx) s.geo.dispose();
       });
@@ -10052,8 +10349,14 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
         });
       } catch (e) {}
     }
+    hideTrainCargo();
   }
   function binLevelStart() {
+    if (friendlyMode) {
+      hideTrainCargo();
+      saveBin();
+      return;
+    }
     for (const it of BINS.items) binLook(it);
     binCompact(BIN.floorY + 2.0);
     saveBin();
@@ -10147,11 +10450,17 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       let landed;
       let y = e.entryY + 0.25 * Math.sin(Math.PI * clamp(u / 0.70));
       if (fall > 0) {
-        const landing = binLanding(p, e.k, e.pose, e.pts);
+        const landing = friendlyMode ? {
+          k: e.k,
+          pose: e.pose,
+          pts: e.pts,
+          y: TRAIN.deckY
+        } : binLanding(p, e.k, e.pose, e.pts);
         y = lerp(e.entryY, landing.y, fall);
         if (u >= 1) landed = landing;
       }
-      const target = BIN.body.localToWorld(V3(e.pose.x, y, e.pose.z));
+      const target = friendlyMode ? trainDeckWorld() : BIN.body.localToWorld(V3(e.pose.x, y, e.pose.z));
+      if (friendlyMode) target.y = trainDeckWorld().y;
       // Distant pieces can travel as they rise. Ones beside the bin must lift first.
       const dist = Math.hypot(root.position.x - target.x, root.position.z - target.z);
       const approach = clamp(1 - (2 * BIN.scale + e.reach) / Math.max(0.001, dist));
@@ -10176,7 +10485,10 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       p.m.shadow.visible = u < 0.65 && (!e.onBoard || u > 0.32);
       if (landed) {
         storeBinPiece(p, landed);
-        if (t >= sweep.nextThud) {
+        if (friendlyMode) {
+          hideTrainCargo();
+          trainBoardSound(false);
+        } else if (t >= sweep.nextThud) {
           SND.thud();
           binKick(0.025);
           sweep.nextThud = t + 0.10;
@@ -10225,6 +10537,17 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     say('');
   }
   function updateBeat(dt) {
+    if (friendlyMode) {
+      if (G.modeT > 1.2) {
+        G.mode = 'dispose';
+        G.modeT = 0;
+        for (const p of G.pieces) if (!p.pos && p.state === 'rack') setMood(p, 'hope');
+        say();
+        controls();
+        cutUI();
+      }
+      return;
+    }
     for (const p of G.pieces) {
       if (!p.pos && p.state === 'rack') {
         if (p.shockAt && G.time >= p.shockAt) {
@@ -12358,7 +12681,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     controls();
     hideGuide();
     say('');
-    const style = window.__cutStyle || (Math.random() < 0.5 ? 'scissors' : 'tear');
+    const style = friendlyMode ? 'scissors' : window.__cutStyle || (Math.random() < 0.5 ? 'scissors' : 'tear');
     const runs = seamRuns(p, seam);
     p.state = 'cutfx';
     const F = c.fx = {
@@ -12385,15 +12708,23 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       color: p.color
     };
     try {
-      __bpStore.setItem(G.rescue ? 'bp.bin.cutKnown' : 'bp.cutKnown', '1');
+      __bpStore.setItem(saveKey(G.rescue ? 'bp.bin.cutKnown' : 'bp.cutKnown'), '1');
     } catch (e) {}
-    F.kind = style === 'scissors' ? G.rescue ? 'rusty' : 'clean' : G.rescue ? 'tearBin' : 'tear';
+    F.kind = style === 'scissors' ? G.rescue && !friendlyMode ? 'rusty' : 'clean' : G.rescue ? 'tearBin' : 'tear';
     F.K = CUTK[F.kind];
     F.dir = style === 'scissors' && seam.axis === 'v' ? 1 : seam.dir < 0 ? -1 : 1; // it goes the way the finger went
     F.ua = F.dir > 0 ? F.u0 : F.u1;
     F.len = F.u1 - F.u0;
-    p.binFace = G.rescue ? (_window$__binFace = window.__binFace) !== null && _window$__binFace !== void 0 ? _window$__binFace : Math.random() * 3 | 0 : -1;
+    p.binFace = G.rescue && !friendlyMode ? (_window$__binFace = window.__binFace) !== null && _window$__binFace !== void 0 ? _window$__binFace : Math.random() * 3 | 0 : -1;
     p.crack = 0; // down in the bin each one takes it its own way
+    if (friendlyMode) {
+      F.friendly = true;
+      F.nSnip = clamp(Math.round(F.len / 0.7), 3, 5);
+      pickScissors(false);
+      SND.snipOpen && SND.snipOpen(0.8);
+      setMood(p, 'watch');
+      return;
+    }
     splitStart(F);
     if (style === 'scissors') {
       pickScissors(F.kind === 'rusty');
@@ -13325,11 +13656,57 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     }
     if (classicFx && c !== null && c !== void 0 && c.fx) drawClassicCut(c.fx, 0);
   }
+  function separateFriendly(F) {
+    const parts = performCut(F.p, F.seam);
+    F.parts = parts;
+    F.tSep = F.t;
+    for (const q of parts) {
+      q.state = 'cutfx';
+      q.fxBase = q.wp.clone();
+      q.fxArms = 'rest';
+      if (q.hasFace) setMood(q, 'cheer', 0.9);
+    }
+    const at = parts[0] && parts[0].wp ? parts[0].wp.clone() : V3(0, BOARD.surf, 0);
+    sparkBurst(at.clone().setY(BOARD.surf + 0.45), 18, 0.45, 0.38);
+    SND.chime && SND.chime();
+  }
+  function updateFriendlyCut(F, dt) {
+    const p = F.p;
+    if (!F.parts) {
+      if (!p || !p.m) return;
+      const travel = clamp((F.t - 0.18) / 0.95);
+      const u = lerp(F.ua, F.dir > 0 ? F.u1 : F.u0, travel);
+      const open = 0.18 + 0.55 * (0.5 + 0.5 * Math.sin(F.t * 16));
+      if (SCI) SCI.visible = true;
+      sciPose(F, p, u, open, 0, G.cut.sc);
+      if (SCI) SCI.scale.multiplyScalar(1.7);
+      const snipAt = Math.floor(travel * F.nSnip);
+      if (snipAt > F.snips && snipAt <= F.nSnip) {
+        F.snips = snipAt;
+        SND.snip && SND.snip(p);
+        SND.plip && SND.plip();
+        sparkBurst(seamPointWorld(F, u), 6, 0.18, 0.28);
+      }
+      if (travel >= 1) separateFriendly(F);
+      return;
+    }
+    const kk = F.t - F.tSep;
+    if (SCI) {
+      SCI.position.y += dt * 1.4;
+      if (kk > 0.35) SCI.visible = false;
+    }
+    pushApart(F, 0.22 * easeOut(kk / 0.28), 0, 0);
+    if (kk > 0.8 && !F.done) finishCut(F);
+  }
   function updateCutFx(dt) {
     const c = G.cut;
     if (!c || c.mode !== 'anim') return;
     const F = c.fx;
     F.t += dt;
+    if (F.friendly) {
+      updateFriendlyCut(F, dt);
+      return;
+    }
     if (F.kind === 'tear') {
       tearMain(F, dt);
       return;
@@ -14945,6 +15322,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     });
   }
   function juiceDrop(pos, ci, vel, size = 0.075) {
+    if (friendlyMode) return;
     flAdd(pos, vel, size, ci, false, 0);
   }
   function tearDrop(pos, vel, size = 0.04) {
@@ -15242,6 +15620,20 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     if (q.otherMat) releasePuddleMaterial(q.otherMat);
   }
   syncEffectLayers();
+  const modeSetting = $('#modeSetting');
+  for (const input of modeSetting.querySelectorAll('input')) {
+    input.checked = input.value === (friendlyMode ? 'friendly' : 'original');
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      const next = input.value === 'friendly' ? 'friendly' : 'original';
+      const now = friendlyMode ? 'friendly' : 'original';
+      if (next === now) return;
+      try {
+        __bpStore.setItem('bp.playMode', next);
+      } catch (e) {}
+      location.reload();
+    });
+  }
   // Small swatches from the same textures used on the board.
   for (const input of effectsSetting.querySelectorAll('input')) {
     const classic = input.value === 'classic';
@@ -15793,7 +16185,8 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       }
     }
     sciPlace();
-    updateBladeJuice();
+    if (friendlyMode && SCI && G.cut && G.cut.fx && G.cut.fx.friendly && !G.cut.fx.parts) SCI.position.y += 0.22 * (G.cut.sc || 1);
+    if (!friendlyMode) updateBladeJuice();
     if (classicFx && (_G$cut8 = G.cut) !== null && _G$cut8 !== void 0 && _G$cut8.fx) drawClassicCut(G.cut.fx, dt);
     if (G.rescue) {
       updateBinStageAmbience(dt);
@@ -15806,7 +16199,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   }
   function cutKnown() {
     try {
-      return __bpStore.getItem('bp.cutKnown') === '1' || !!G.rescue && __bpStore.getItem('bp.bin.cutKnown') === '1';
+      return __bpStore.getItem(saveKey('bp.cutKnown')) === '1' || !!G.rescue && __bpStore.getItem(saveKey('bp.bin.cutKnown')) === '1';
     } catch (e) {
       return false;
     }
@@ -18537,6 +18930,29 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
           wet: 0.2
         });
       },
+      trainNote(step = 1) {
+        if (!ready()) return;
+        const t = now(),
+          f = 392 * Math.pow(2, Math.min(12, step) / 12);
+        tone('sine', f, f, t, 0.004, 0.22, 0.07, {
+          wet: 0.28
+        });
+        tone('triangle', f * 2, f * 2, t, 0.002, 0.12, 0.02, {
+          wet: 0.2
+        });
+      },
+      whistle() {
+        if (!ready()) return;
+        const t = now();
+        tone('sine', 784, 988, t, 0.02, 0.28, 0.06, {
+          glide: 0.18,
+          wet: 0.35
+        });
+        tone('sine', 988, 784, t + 0.22, 0.02, 0.34, 0.05, {
+          glide: 0.16,
+          wet: 0.35
+        });
+      },
       screamChorus(sec = 1.75) {
         // inside the kiln: all of them at once, through the brick
         if (!ready()) return;
@@ -19172,12 +19588,16 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     }
     return api;
   })();
+  if (friendlyMode) {
+    const hush = ['scream', 'yelp', 'groan', 'moan', 'sob', 'whimper', 'muffled', 'knock', 'buzz', 'gasp', 'tear', 'rip', 'crunch', 'drip', 'heartbeat', 'pour', 'glazeSplat', 'sizzle', 'kiln', 'screamChorus', 'boil', 'wetSquelch', 'toothCrack', 'rustyCreak', 'dullBite', 'grind', 'slipSqueak', 'fiberPop', 'stretchCreak', 'tteudeuk', 'tteudeukWet', 'seogeok', 'shardTick', 'sniffle', 'snotPop', 'sobWail', 'murmur', 'cough', 'sniff', 'sigh', 'mudBlub', 'binCreak', 'moldKnock', 'lidShut', 'motor', 'sensor', 'armed', 'lidAbove', 'cheerDrown', 'gulp', 'splat', 'spent', 'fallWhoosh', 'dive', 'binLand', 'tileLay', 'pourEnd'];
+    for (const name of hush) if (typeof SND[name] === 'function') SND[name] = function () {};
+  }
 
   /* ---------- 22. UI ---------- */
   let sayTimer = 0;
   function defaultHint() {
     if (G.mode === 'intro' || G.mode === 'restart' || G.mode === 'lift' || G.mode === 'title' || G.mode === 'beat' || G.mode === 'cleared' || G.mode === 'rescue') return '';
-    if (G.mode === 'dispose') return 'hint.discard';
+    if (G.mode === 'dispose') return friendlyMode ? 'hint.boardTrain' : 'hint.discard';
     if (G.cut) return G.cut.mode === 'choose' ? 'hint.chooseCut' : G.cut.mode === 'aim' ? 'hint.aim' : '';
     if (G.guide) return G.guide.kind === 'cut' ? 'hint.guideCut' : G.guide.kind === 'place' ? 'hint.guidePlace' : 'hint.guideRemove';
     if (G.selected) return G.selected.pos ? 'hint.move' : 'hint.place';
@@ -19272,6 +19692,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   soundUI();
   function syncBinMenu() {
     const btn = $('#downBtn');
+    gameText.bind(btn, friendlyMode ? 'train.down' : 'bin.down');
     btn.hidden = !(binStage !== null && binStage !== void 0 && binStage.visitedBin() && G.level >= BIN_UNLOCK_LEVEL && !G.rescue && !BINW.entering && !BINW.exiting);
     btn.disabled = btn.hidden || !binStage.canEnterBin(true);
   }
@@ -19298,6 +19719,8 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
     syncBinMenu();
     // Reuse the title control so the radio state stays intact.
     if (!$('#pauseDlg').contains(effectsSetting)) $('#pauseDlg .credit').before(effectsSetting);
+    const modeSetting = $('#modeSetting');
+    if (modeSetting && !$('#pauseDlg').contains(modeSetting)) $('#pauseDlg .credit').before(modeSetting);
     G.paused = true;
     $('#pauseDlg').classList.add('open');
     SND.suspend();
@@ -19501,7 +19924,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   });
   function readRecord(key) {
     try {
-      return JSON.parse(__bpStore.getItem(key));
+      return JSON.parse(__bpStore.getItem(saveKey(key)));
     } catch (e) {
       return null;
     }
@@ -19522,13 +19945,13 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   }
   function saveClearRecords(record) {
     try {
-      __bpStore.setItem('bp.tower', JSON.stringify(record.tower));
-      __bpStore.setItem('bp.level', String(record.frontier));
+      __bpStore.setItem(saveKey('bp.tower'), JSON.stringify(record.tower));
+      __bpStore.setItem(saveKey('bp.level'), String(record.frontier));
     } catch (e) {} // boot also reads the complete checkpoint
   }
   function loadLevel() {
     try {
-      const v = parseInt(__bpStore.getItem('bp.level'), 10);
+      const v = parseInt(__bpStore.getItem(saveKey('bp.level')), 10);
       return v > 0 ? v : 1;
     } catch (e) {
       return 1;
@@ -19536,12 +19959,12 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
   }
   function saveClock() {
     try {
-      __bpStore.setItem('bp.clock', String(G.clock));
+      __bpStore.setItem(saveKey('bp.clock'), String(G.clock));
     } catch (e) {}
   }
   function loadClock(L) {
     try {
-      const v = parseInt(__bpStore.getItem('bp.clock'), 10);
+      const v = parseInt(__bpStore.getItem(saveKey('bp.clock')), 10);
       return v >= 0 ? v : L;
     } catch (e) {
       return L;
@@ -19783,6 +20206,7 @@ function _toPrimitive(t, e) { if ("object" != typeof t && "function" != typeof t
       screenOf,
       setCam,
       setMood,
+      friendly: friendlyMode,
       sky,
       slabGeometry,
       sliceBlock,

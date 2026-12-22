@@ -34,6 +34,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;
 .logo{width:30px;height:30px;flex:none;filter:drop-shadow(0 2px 2px #c0704a40)}
 .bin-logo,body.inBin .block-logo{display:none}
 body.inBin .bin-logo{display:block}
+body.friendly.inBin .block-logo{display:block}
+body.friendly.inBin .bin-logo{display:none}
 h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
 #levelLabel{position:absolute;left:50%;transform:translateX(-50%);font-weight:800;font-size:17px;
   background:#fff;border:2px solid #ffd7a8;color:#a2512f;border-radius:999px;padding:4px 14px;
@@ -304,6 +306,13 @@ nav > * + *{margin-left:7px}
   <h2 class="title-name">方块拼图折磨</h2>
   <button class="primary" id="startBtn">开始</button>
   <button class="secondary" id="titleReplayBtn" hidden>重玩某一关</button>
+  <fieldset class="effects-setting" id="modeSetting">
+    <legend>玩法</legend>
+    <div class="effects-options">
+      <label><input type="radio" name="playMode" value="original" checked><span><b>原版</b></span></label>
+      <label><input type="radio" name="playMode" value="friendly"><span><b>友好</b></span></label>
+    </div>
+  </fieldset>
   <fieldset class="effects-setting" id="effectsSetting">
     <legend>画面风格</legend>
     <div class="effects-options">

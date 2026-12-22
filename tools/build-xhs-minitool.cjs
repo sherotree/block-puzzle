@@ -184,6 +184,9 @@ var GAME_TEXT = {
   "settings.effects": "画面风格",
   "settings.classic": "经典",
   "settings.current": "新版",
+  "settings.mode": "玩法",
+  "settings.original": "原版",
+  "settings.friendly": "友好",
   "level": "第 {level} 关",
   "start": "开始",
   "continueLevel": "继续第 {level} 关",
@@ -211,6 +214,7 @@ var GAME_TEXT = {
   "hint.fillFirst": "先把棋盘填满，不要留空。",
   "hint.adjust": "再挪一挪试试。",
   "hint.dragToBin": "把用不上的方块拖进垃圾桶。",
+  "hint.dragToTrain": "把多出来的方块拖上火车。",
   "hint.move": "点格子移动方块，点棋盘外可以拿下来。",
   "hint.place": "点格子放下这块。",
   "hint.noFit": "这里放不下。",
@@ -222,6 +226,7 @@ var GAME_TEXT = {
   "hint.cutAcross": "画一条线，从一头剪到另一头。",
   "hint.cutIntro": "用剪刀把方块剪成能放下的形状。",
   "hint.discard": "把用不上的方块扔进垃圾桶。",
+  "hint.boardTrain": "把多出来的方块送上火车。",
   "hint.aim": "在要剪的地方画一条线。剪开后无法撤销。",
   "hint.guideCut": "点剪刀，沿虚线剪开。",
   "hint.guidePlace": "把发亮的方块放进虚线轮廓里。",
@@ -232,6 +237,8 @@ var GAME_TEXT = {
   "hint.noCuts": "本关剪刀次数用完了。",
   "bin.name": "垃圾桶",
   "binLevel": "垃圾桶 · 第 {level} 关",
+  "train.name": "火车",
+  "trainLevel": "火车 · 第 {level} 关",
   "rescue.title": "把棋盘填满，不要留空。",
   "rescue.ask": "尽量多用方块把棋盘填满。",
   "rescue.saved": "已用方块",
@@ -241,8 +248,10 @@ var GAME_TEXT = {
   "rescue.samePiece": "同一块剪开的碎片只算一块。",
   "rescue.broken": "破格子上不能放东西。",
   "bin.enter": "钻进垃圾桶",
+  "train.enter": "请上车！",
   "bin.up": "回到上面",
   "bin.down": "下到垃圾桶里",
+  "train.down": "登上火车",
   "rescue.sameFull": "同一块只算一块。还差 {n} 块。",
   "rescue.sameStuck": "同一块只算一块。还差 {n} 块。点「重开」。",
   "bin.skip": "跳过"
@@ -306,8 +315,12 @@ function bindStaticUi() {
   gameText.bind(document.getElementById('nextBtn'), 'nextLevel');
   gameText.bind(document.getElementById('startBtn'), 'start');
   gameText.bind(document.getElementById('titleReplayBtn'), 'replay');
+  gameText.bind(document.querySelector('#modeSetting legend'), 'settings.mode');
+  var modeLabels = document.querySelectorAll('#modeSetting .effects-options b');
+  if (modeLabels[0]) modeLabels[0].textContent = GAME_TEXT['settings.original'];
+  if (modeLabels[1]) modeLabels[1].textContent = GAME_TEXT['settings.friendly'];
   gameText.bind(document.querySelector('#effectsSetting legend'), 'settings.effects');
-  var labels = document.querySelectorAll('.effects-options b');
+  var labels = document.querySelectorAll('#effectsSetting .effects-options b');
   if (labels[0]) labels[0].textContent = GAME_TEXT['settings.classic'];
   if (labels[1]) labels[1].textContent = GAME_TEXT['settings.current'];
   gameText.bind(document.querySelector('#pickDlg h2'), 'replay');
@@ -685,7 +698,7 @@ function patchGame(src) {
   assert.ok(src.includes(binNeedle), 'loadBinScript blob loader not found');
   src = src.replace(binNeedle, binPatch);
 
-  src = src.replace("const BIN_SCRIPT = 'bin.js?v=21';", "const BIN_SCRIPT = 'bin.js';");
+  src = src.replace("const BIN_SCRIPT = 'bin.js?v=22';", "const BIN_SCRIPT = 'bin.js';");
 
   const arcadeNeedle = `// Arcade link: leave in place from the title, open a new tab once a level is going so it is not lost
 $('#arcadeFace').addEventListener('click', () => {
@@ -840,6 +853,9 @@ nav > * + *{margin-left:7px}
   html = html.replace('>Next level</button>', '>下一关</button>');
   html = html.replace(`<h2 class="title-name">Block Puzzle Torture</h2>`, `<h2 class="title-name">${GAME_TITLE}</h2>`);
   html = html.replace('>Start</button>', '>开始</button>');
+  html = html.replace('<legend>Play mode</legend>', '<legend>玩法</legend>');
+  html = html.replace('<b>Original</b>', '<b>原版</b>');
+  html = html.replace('<b>Friendly</b>', '<b>友好</b>');
   html = html.replace('<legend>Visual style</legend>', '<legend>画面风格</legend>');
   html = html.replace('<b>Classic</b>', '<b>经典</b>');
   html = html.replace('<b>Current</b>', '<b>新版</b>');
@@ -968,7 +984,7 @@ const FORBIDDEN_UI = [
   'Block Puzzle Torture', 'Start', 'Pause', 'Resume', 'Restart level', 'Replay a level',
   'Visual style', 'Classic', 'Current', 'Hint', 'Level ', 'Skip', 'Undo last placement',
   'Cut with scissors', 'Blocks used', 'Level cleared', 'Next level', 'Go back up',
-  'Go down into the bin', 'Reload screen', 'Hyeomgyu', 'Arcade', 'Uwarp', 'uwarp',
+  'Go down into the bin', 'Board the train', 'Play mode', 'Original', 'Friendly', 'Reload screen', 'Hyeomgyu', 'Arcade', 'Uwarp', 'uwarp',
 ];
 
 function assertEs2017(src, rel, acorn) {
@@ -1072,7 +1088,7 @@ function build(babel) {
   const scripts = scriptTags(html);
   assert.equal(scripts.length, 7, 'unexpected number of <script> tags in index.html');
   assert.equal(scripts[0].src, null);
-  assert.equal(scripts[1].src, 'messages.js?v=18');
+  assert.equal(scripts[1].src, 'messages.js?v=19');
   assert.equal(scripts[2].src, null);
   assert.equal(scripts[3].id, 'bp-three');
   assert.equal(scripts[4].src, null);

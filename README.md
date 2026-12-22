@@ -6,7 +6,7 @@ Live Demo: https://www.blockpuzzletorture.store/
 
 **[Play Block Puzzle Torture online](https://www.blockpuzzletorture.store/)** — a free browser block puzzle game. No download, no account.
 
-Block Puzzle Torture is a 3D packing puzzle you play in the browser. Drag blocks onto the board, leave no gaps, cut pieces that will not fit, and throw the leftovers in the bin.
+Block Puzzle Torture is a 3D packing puzzle you play in the browser. Drag blocks onto the board, leave no gaps, cut pieces that will not fit, and clear the leftovers. Original mode uses the bin. Friendly mode keeps the same puzzles, cuts with sparkles, and sends leftovers onto a train.
 
 ## Play online
 
@@ -19,11 +19,12 @@ Open that link on a phone, tablet, or desktop. Progress is saved on the device.
 - Fill every cell on the board. Extra blocks do not stay on the tray.
 - Drag a block onto a cell, tap a cell to move it, or tap outside the board to take it off.
 - Some levels give a limited number of scissor cuts. Draw a line across a block to split it; a cut cannot be undone.
-- Unused blocks go in the bin.
+- Unused blocks go in the bin. In Friendly mode they board a train, and the level clears only after every leftover is aboard.
+- Choose **Original** or **Friendly** on the title screen. Each mode keeps its own progress. Sound and visual style stay shared.
 - Hint highlights a useful cut, placement, or removal for the current layout.
 - Undo reverses the last placement. Restart, pause, mute, and replay earlier levels are in the header and pause menu.
 - Choose **Classic** or **Current** visual style on the title screen (and later in pause).
-- From level 20, you can climb into the bin for a rescue puzzle: fill a damaged board with as many original blocks as you can. Pieces cut from the same block still count as one.
+- From level 20, you can climb into the bin for a rescue puzzle: fill a damaged board with as many original blocks as you can. Pieces cut from the same block still count as one. Friendly mode uses the same rescue rules, boards the train, and plays the rescue in the carriage.
 
 Levels are generated in the client. Cleared boards stack as a tower; the bin keeps what you throw away.
 

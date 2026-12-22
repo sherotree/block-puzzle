@@ -10,6 +10,8 @@ function createBinStage(engine) {
     randomPoly, readRecord, recFaceOpts, renderer, resumeGame, rngFrom, roundRectPath, say, scene, screenOf, setCam, setMood,
     sky, slabGeometry, sliceBlock, smooth, smoother, spawn, sun, tornFaces, tornRim, updateBin, updateCount, updateDrips, updateFace,
     updateParticles, updatePuddles, updateTween } = engine;
+  const friendly = !!engine.friendly;
+  function saveKey(key) { return friendly ? key.replace(/^bp\./, 'bp.friendly.') : key; }
 
 // the bin rounds, worked out ahead of time: one a line (decoded below)
 const BIN_ROUNDS_RAW = `
@@ -662,7 +664,7 @@ function refreshTileDirt() { // every tile laid since makes the older ones a lit
     m.userData.dirt = d; const cv = m.userData.cv; drawTile(cv.getContext('2d'), cv.width, TILES.list[k], d); m.userData.tex.needsUpdate = true;
   }
 }
-function saveTiles() { try { localStorage.setItem('bp.tiles', JSON.stringify({ v: 1, list: TILES.list })); } catch (e) { } }
+function saveTiles() { try { localStorage.setItem(saveKey('bp.tiles'), JSON.stringify({ v: 1, list: TILES.list })); } catch (e) { } }
 function loadTiles() {
   const d = readRecord('bp.tiles'); if (!d || d.v !== 1 || !Array.isArray(d.list)) return;
   TILES.list = d.list.filter(t => t && t.n > 0 && typeof t.g === 'string' && t.g.length === t.n * t.n).slice(0, tileSlots().length);
@@ -671,7 +673,7 @@ function loadTiles() {
 
 
 /* ---------- 19e. inside the bin: the set ---------- */
-const STAGE_BG = new THREE.Color('#dfe6e9'), STAGE_SUN = V3(-2.5, 20, 5), SUN_POS = sun.position.clone();
+const STAGE_BG = new THREE.Color('#dfe6e9'), FRIENDLY_STAGE_BG = new THREE.Color('#f4e4c8'), STAGE_SUN = V3(-2.5, 20, 5), SUN_POS = sun.position.clone();
 const BSTAGE = { set: null, wall: null, floor: null, rim: null, heap: [], mounds: [], flies: [], c: V3(), R: 7, H: 16, buzz: 0, dripT: 2 };
 const RAW_WOOD = canvasTex(512, 512, (c, w, h) => { // unplaned pine: pale, coarse, a little grubby
   const r = rngFrom(606); const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#ead2a2'); g.addColorStop(1, '#d8b682'); c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -736,7 +738,7 @@ function buildBinStageSet() {
   const gt = canvasTex(256, 256, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,252,236,1)'); g.addColorStop(0.35, 'rgba(255,246,220,.55)'); g.addColorStop(1, 'rgba(255,240,210,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
   BSTAGE.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); BSTAGE.glow.renderOrder = 9; set.add(BSTAGE.glow);
   BSTAGE.hemi0 = hemi.intensity; BSTAGE.sun0 = sun.intensity;
-  for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: SPR.fly, transparent: true, depthWrite: false })); s.renderOrder = 8; s.scale.setScalar(0.3); set.add(s); BSTAGE.flies.push({ s, a: rand(0, TAU), r: rand(0.7, 0.95), h: rand(0.4, 1.6), sp: rand(1.6, 3.2) * (Math.random() < 0.5 ? -1 : 1), ph: rand(0, TAU), sit: 0, sitIn: rand(1, 4) }); }
+  for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: SPR.fly, transparent: true, depthWrite: false })); s.renderOrder = 8; s.scale.setScalar(0.3); s.visible = !friendly; set.add(s); BSTAGE.flies.push({ s, a: rand(0, TAU), r: rand(0.7, 0.95), h: rand(0.4, 1.6), sp: rand(1.6, 3.2) * (Math.random() < 0.5 ? -1 : 1), ph: rand(0, TAU), sit: 0, sitIn: rand(1, 4) }); }
 }
 // size the set around what is on screen: the mould, the ones waiting, and room for the heap behind them
 function binStageCircle() { // the round wall goes round the mould, the ones waiting, and room for the heap behind them
@@ -747,8 +749,18 @@ function binStageCircle() { // the round wall goes round the mould, the ones wai
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; let R = 0; for (const [x, z] of pts) R = Math.max(R, Math.hypot(x - cx, z - cz));
   return { cx, cz, R: Math.max(5.4, R + 2.0) };
 }
+function dressFriendlyStage() {
+  if (!friendly || !BSTAGE.set || BSTAGE.friendlyDressed) return;
+  BSTAGE.friendlyDressed = true;
+  const floorMat = BSTAGE.floor.material;
+  floorMat.map = null; floorMat.color.setHex(0xf3c98a); floorMat.roughness = 0.72; floorMat.metalness = 0; floorMat.needsUpdate = true;
+  const wallMat = BSTAGE.wall.material;
+  wallMat.map = null; wallMat.color.setHex(0x8fd4cc); wallMat.vertexColors = false; wallMat.metalness = 0.04; wallMat.roughness = 0.58; wallMat.needsUpdate = true;
+  if (BSTAGE.rim) BSTAGE.rim.visible = false;
+}
 function fitBinStageSet() {
   if (!BSTAGE.set) buildBinStageSet();
+  dressFriendlyStage();
   refreshWaitingArea();
   const { cx, cz } = binStageCircle(); let { R } = binStageCircle();
   const H = Math.max(15, R * 2.4);
@@ -756,7 +768,7 @@ function fitBinStageSet() {
   BSTAGE.wall.position.set(cx, 0, cz); BSTAGE.wall.scale.set(R, H, R);
   BSTAGE.rim.position.set(cx, H, cz); BSTAGE.rim.scale.setScalar(R);
   BSTAGE.floor.position.set(cx, -0.01, cz); BSTAGE.floor.scale.set(R * 1.8, 1, R * 1.8); BSTAGE.sludgeTex.repeat.set(R * 1.8 / 1.6, R * 1.8 / 1.6); // past the open near side, the muck goes on
-  BSTAGE.wall.material.map.repeat.set(Math.max(4, Math.round(TAU * R / 6)), 1);
+  if (BSTAGE.wall.material.map) BSTAGE.wall.material.map.repeat.set(Math.max(4, Math.round(TAU * R / 6)), 1);
   BSTAGE.glow.position.set(cx, H * 0.97, cz); BSTAGE.glow.scale.setScalar(R * 2.6);
 }
 // Dampness starts on exposed edges and follows the same grain as a piece ages.
@@ -918,6 +930,7 @@ function stageRot(p, rot, variant) { // rotting colours and mould, as in the bin
 // the dead: piled against the wall all the way round
 function fillBinStageHeap(R) {
   clearBinStageHeap();
+  if (friendly) return;
   const cx = BSTAGE.c.x, cz = BSTAGE.c.z, Rr = BSTAGE.R, r = rngFrom(hash32(R.T * 7 + 3)), recs = [];
   // Background debris is anonymous. Only the last batch is reconstructed below.
   const want = clamp(Math.round(2.2 * Rr / 1.25), 8, 13);
@@ -953,6 +966,11 @@ function clearBinStageHeap() {
   for (const m of BSTAGE.mounds) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } BSTAGE.mounds.length = 0;
 }
 function updateBinStageAmbience(dt) {
+  if (friendly) {
+    for (const f of BSTAGE.flies) f.s.visible = false;
+    if (BSTAGE.buzz) { BSTAGE.buzz = 0; SND.buzz && SND.buzz(false); }
+    return;
+  }
   if (!BSTAGE.set || !BSTAGE.set.visible) { if (BSTAGE.buzz) { BSTAGE.buzz = 0; SND.buzz && SND.buzz(false); } return; }
   const t = G.time, cx = BSTAGE.c.x, cz = BSTAGE.c.z, R = BSTAGE.R;
   for (const f of BSTAGE.flies) {
@@ -971,7 +989,8 @@ function showOutside(on) {
   if (BSTAGE.set) BSTAGE.set.visible = !on;
   if (on && BSTAGE.buzz) { BSTAGE.buzz = 0; SND.buzz && SND.buzz(false); BINS.buzzLvl = 0; } // the flies in there stay in there
   if (BSTAGE.hemi0 !== undefined) { hemi.intensity = BSTAGE.hemi0; sun.intensity = BSTAGE.sun0; SOC.glowK = 0; if (BSTAGE.glow) BSTAGE.glow.material.opacity = 0; }
-  renderer.setClearColor(on ? HORIZON : STAGE_BG, 1); scene.fog.color.copy(on ? HORIZON : STAGE_BG);
+  const stageBg = friendly ? FRIENDLY_STAGE_BG : STAGE_BG;
+  renderer.setClearColor(on ? HORIZON : stageBg, 1); scene.fog.color.copy(on ? HORIZON : stageBg);
   sun.position.copy(on ? SUN_POS : STAGE_SUN);
   SND.inside && SND.inside(!on);
 }
@@ -1190,6 +1209,7 @@ function seatSleeper(r,T,homes,V,want) {
 }
 // the ones living here: those already here keep their places (moving out of the way of a bigger mould), the rest made up
 function socPopulate(T) {
+  if (friendly) return;
   const r = rngFrom(hash32(T * 3 + 11) ^ ((Date.now() / 1000) | 0)), want = clamp(Math.round(BSTAGE.R * 1.5), 8, 12), homes = [], V = stageView();
   for(const p of [...SOC.res,...SOC.fallen]) homes.push({x:p.wp.x,z:p.wp.z,r:bodyRad(p,p.sc)});
   // Keep one gap in the crowd for a late arrival.
@@ -1241,6 +1261,7 @@ function nearDiscard(x,z,rad) {
   return SOC.fallen.some(p=>p.recentDiscard && Math.hypot(p.wp.x-x,p.wp.z-z)<bodyRad(p,p.sc)+rad);
 }
 function socScatterDiscards() {
+  if (friendly) return;
   const last=BINS.items.reduce((a,it)=>it.p ? Math.max(a,it.ld) : a,-1);
   if (last<0 || SOC.fallen.length) return;
   const V=stageView(), c=BSTAGE.c, radius=BSTAGE.R;
@@ -1593,7 +1614,7 @@ function socUpdate(dt) {
     SOC.walkAt=G.time+rand(42,68);
     passBy();
   }
-  if (playing) { SOC.fallT -= dt; if (SOC.fallT <= 0) socFall(); }
+  if (playing && !friendly) { SOC.fallT -= dt; if (SOC.fallT <= 0) socFall(); }
   if (SOC.glowK > 0) { // the light from up there while the lid is open
     SOC.glowT += dt; const k = SOC.glowT < 0.35 ? smooth(SOC.glowT / 0.35) : 1 - smooth((SOC.glowT - 1.6) / 0.9);
     SOC.glowK = SOC.glowT > 2.5 ? 0 : Math.max(0.001, k);
@@ -1608,7 +1629,7 @@ function socUpdate(dt) {
   }
   // the muck breathing: a bubble comes up, swells, bursts
   SOC.blubT -= dt;
-  if (SOC.blubT <= 0 && R.phase!=='pour') {
+  if (!friendly && SOC.blubT <= 0 && R.phase!=='pour') {
     SOC.blubT = rand(4, 9); const r = Math.random, c = BSTAGE.c;
     for (let t = 0; t < 12; t++) { const a = Math.PI * (0.7 + 1.6 * r()), rad = rand(INSET * 0.7, BSTAGE.R - 0.8), x = c.x + Math.cos(a) * rad, z = c.z + Math.sin(a) * rad; if (socKeepOut(x, z, 0.1)) continue; const m = new THREE.Mesh(BUBBLE_GEO, MUD_BUBBLE); m.position.set(x, 0, z); m.scale.setScalar(0.001); BSTAGE.set.add(m); SOC.blubs.push({ m, t: 0, life: rand(0.7, 1.3), r: rand(0.08, 0.16) }); break; }
   }
@@ -1617,7 +1638,7 @@ function socUpdate(dt) {
     if (k >= 1) { BSTAGE.set.remove(b.m); SOC.blubs.splice(i, 1); SND.mudBlub && SND.mudBlub(b.r); for (let j = 0; j < 3; j++) spawn('drop', b.m.position.clone().add(V3(0, b.r * 0.5, 0)), V3(rand(-0.8, 0.8), rand(0.8, 1.6), rand(-0.8, 0.8)), 0.4, 0.05, { color: 0x6a5a38, g: 8 }); continue; }
     const s = b.r * easeOut(k * 1.2) * (1 + Math.sin(b.t * 30) * 0.05); b.m.scale.set(s, s * 0.8, s);
   }
-  SOC.creakT -= dt; if (SOC.creakT <= 0 && R.phase!=='pour') { SOC.creakT = rand(16, 34); SND.binCreak && SND.binCreak(); }
+  SOC.creakT -= dt; if (!friendly && SOC.creakT <= 0 && R.phase!=='pour') { SOC.creakT = rand(16, 34); SND.binCreak && SND.binCreak(); }
 }
 const BUBBLE_GEO = new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, Math.PI / 2);
 const MUD_BUBBLE = new THREE.MeshStandardMaterial({ color: 0x6b5a3a, roughness: 0.08, metalness: 0.05, envMap: engine.ENV, envMapIntensity: 0.9 }); ENV_USERS.push(MUD_BUBBLE);
@@ -2243,6 +2264,7 @@ function glazeDispose(Z) {
 const BINW = { entering: null, stash: null, ask: null, idle: 0, tap: null, offered: false, exiting: null,
   visited: !!(readRecord('bp.bin.visited') || readRecord('bp.bin.cutKnown')),
   seen: !!readRecord('bp.bin.filmSeen') };
+if (friendly) for (const f of BSTAGE.flies) f.s.visible = false;
 function stageWhole(r) { const p = newPiece({ cells: r.cells, w: r.w, h: r.h, color: r.color, hasFace: r.face !== false, canCut: true, texSeed: r.ts || 1 }); buildModel(p); return p; }
 function stagePart(r) {
   const parts = partsFor(r.cells, r.axis, r.ck), pt = parts[r.idx]; if (!pt) return null;
@@ -2265,8 +2287,8 @@ function makeRescuePieces(R, walkIn) {
   G.pieces = R.P.bodies.map((b, i) => {
     const rec = bodyRecord(b, R.T, i), p = rec.axis ? stagePart(rec) : stageWhole(rec);
     p.canCut = !rec.axis && b.canCut !== false; p.block = p.id; p.body = i;
-    p.state = 'rack'; p.mood = p.isPart && p.hasFace ? 'hurt' : 'gloom'; p.sc = 0.5;
-    wearBinBlock(p); dullEyes(p, true);
+    p.state = 'rack'; p.mood = friendly ? 'hope' : p.isPart && p.hasFace ? 'hurt' : 'gloom'; p.sc = 0.5;
+    if (!friendly) { wearBinBlock(p); dullEyes(p, true); }
     return p;
   });
   G.rackOrder = G.pieces.slice(); R.bodyOf = new Map(G.pieces.map(p => [p.block, p.body])); // a cut keeps the block, so its pieces still know whose they are
@@ -2486,7 +2508,7 @@ for (const type of ['pointermove','pointerup','pointercancel','lostpointercaptur
 function binAskEl() {
   if (BINW.ask) return BINW.ask;
   const b = document.createElement('button'); b.id='binAsk'; b.type='button';
-  const label = document.createElement('span'); gameText.bind(label,'bin.enter');
+  const label = document.createElement('span'); gameText.bind(label, friendly ? 'train.enter' : 'bin.enter');
   b.appendChild(label);
   b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.6" fill="#a8360b"/><path d="M12 5.8v11.8m-5-5 5 5 5-5" fill="none" stroke="#fff9df" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
   b.addEventListener('pointerdown', e=>e.stopPropagation());
@@ -2576,7 +2598,7 @@ function enterBinStage(R) {
   setupRescueStage(R);
   if (!BINW.visited) {
     BINW.visited = true;
-    try { localStorage.setItem('bp.bin.visited','1'); } catch {}
+    try { localStorage.setItem(saveKey('bp.bin.visited'),'1'); } catch {}
   }
   showOutside(false);
   SOC.fallT = rand(24, 36);
@@ -2612,6 +2634,20 @@ function skipKiln() {
 function rescueWin() {
   const R = G.rescue;
   if (R?.phase !== 'play') return;
+  if (friendly) {
+    R.phase = 'ride'; R.t = 0; G.mode = 'rescue'; G.modeT = 0;
+    document.body.classList.add('cinema'); hideGuide(); G.selected = null;
+    if (G.cut) { clearCutPreview(); G.cut = null; }
+    for (const p of G.pieces) if (p.pos && p.m && p.hasFace) { setMood(p, 'beam'); p.cheerUntil = G.time + 2; }
+    R.rec = glazeRecord(R);
+    TILES.list.push(R.rec);
+    saveTiles();
+    markSeen();
+    SND.chime && SND.chime(); SND.whistle && SND.whistle();
+    dustBurst(V3(0, BOARD.surf + 0.4, 0), 16, 0.8);
+    say(''); controls(); cutUI(); updateCount();
+    return;
+  }
   R.phase = 'pour'; R.t = 0; R.pourEnd = 0; R.beamed = false; G.mode = 'rescue'; G.modeT = 0;
   document.body.classList.add('cinema'); hideGuide(); G.selected = null;
   if (G.cut) { clearCutPreview(); G.cut = null; }
@@ -3002,7 +3038,7 @@ function updateBeatPhase(R, dt) { // a heartbeat, very faint, from under the new
 
 function markSeen() {
   BINW.seen = true;
-  try { localStorage.setItem('bp.bin.filmSeen','1'); } catch {}
+  try { localStorage.setItem(saveKey('bp.bin.filmSeen'),'1'); } catch {}
 }
 
 /* ---- coming back up: the level is where it was left ---- */
@@ -3038,8 +3074,13 @@ function updateRescue(dt) {
   const R = BINW.entering || G.rescue; R.t += dt;
   const ph = R.phase;
   if (ph === 'approach') {
-    if (R.t > 0.25) G.peekLid = true;
-    if (R.t > 1.6 && BIN.open > 0.85) { R.phase = 'dive'; R.t = 0; const top = binTopW(), b = BIN.root.position; camMove({ pos: top.clone().add(V3(0, 0.3, 0.1)), target: V3(b.x, BIN.floorY * BIN.scale, b.z), fov: 72 }, 0.85, easeIn); SND.dive && SND.dive(); }
+    if (friendly) {
+      if (R.t > 0.15 && !R.faded) { R.faded = true; fadeTo(1, '#f4e4c8', 0.28); }
+      if (R.t > 0.5) { R.phase = 'fall'; R.t = 0; R.walked = false; enterBinStage(R); }
+    } else {
+      if (R.t > 0.25) G.peekLid = true;
+      if (R.t > 1.6 && BIN.open > 0.85) { R.phase = 'dive'; R.t = 0; const top = binTopW(), b = BIN.root.position; camMove({ pos: top.clone().add(V3(0, 0.3, 0.1)), target: V3(b.x, BIN.floorY * BIN.scale, b.z), fov: 72 }, 0.85, easeIn); SND.dive && SND.dive(); }
+    }
   } else if (ph === 'dive') {
     if (R.t > 0.5 && !R.faded) { R.faded = true; fadeTo(1, '#8d979d', 0.3); }
     if (R.t > 0.88) { R.phase = 'fall'; R.t = 0; R.walked = false; G.peekLid = false; BIN.open = 0; BIN.openV = 0; enterBinStage(R); }
@@ -3049,6 +3090,12 @@ function updateRescue(dt) {
   } else if (ph === 'reset') {
     if (R.t > 0.24 && !R.rebuilt) { R.rebuilt = true; makeRescuePieces(R, false); fitBinStageSet(); seatCast(); setCam(G.camGame); fadeTo(0, null, 0.35); updateCount(); }
     if (R.t > 0.6) { R.phase = 'play'; R.t = 0; R.rebuilt = false; G.mode = 'play'; say(); controls(); cutUI(); }
+  } else if (ph === 'ride') {
+    if (R.t > 1.45) {
+      document.body.classList.remove('cinema');
+      nextRound(R); showOutside(false); setCam(stageCamHigh()); camMove(G.camGame, 1.2, smoother); fadeTo(0, null, 0.3);
+      R.phase = 'fall'; R.t = 0; R.walked = false; R.quick = true;
+    }
   } else if (ph === 'pour') {
     updatePour(R, dt);
     if (R.pourEnd && R.t>R.pourEnd && (!R.glz.faces.length || R.t>R.glz.lastPop+0.22 || R.t>7.5)) { R.phase = 'rise'; R.t = 0; startRise(R); }
